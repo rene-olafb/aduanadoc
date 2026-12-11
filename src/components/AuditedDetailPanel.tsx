@@ -98,7 +98,7 @@ function RubroCard({
 
           <div className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5">
             <p className="text-[11px] font-semibold tracking-wide text-slate-600 uppercase">
-              Cifras reales detectadas en el contrato (extracción determinista)
+              Cifras de referencia detectadas en el documento (extracción determinista)
             </p>
             {rubro.realContractFigures.length > 0 ? (
               <div className="mt-2 flex flex-wrap gap-1.5">

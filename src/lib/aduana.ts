@@ -170,13 +170,18 @@ function findAmbiguousCurrencyTokens(text: string): string[] {
   let match: RegExpExecArray | null;
   while ((match = regex.exec(normalized)) !== null) {
     const token = match[0];
-    const start = Math.max(0, match.index - 18);
-    const end = Math.min(normalized.length, match.index + token.length + 32);
-    const windowText = normalized.slice(start, end);
+    const prefixRaw = normalized.slice(Math.max(0, match.index - 18), match.index);
+    const prefixParts = prefixRaw.split(/\.(?!\d)|;/);
+    const prefix = prefixParts[prefixParts.length - 1] ?? '';
 
-    // Strip any parenthetical written-out amount belonging to a different sentence
-    const sentenceSegment = windowText.split(/[.;]/)[0] ?? windowText;
-    if (!currencyLookaround.test(sentenceSegment)) {
+    const suffixRaw = normalized.slice(
+      match.index,
+      Math.min(normalized.length, match.index + token.length + 36)
+    );
+    const suffix = suffixRaw.split(/\.(?!\d)|;/)[0] ?? suffixRaw;
+
+    const localClause = `${prefix}${suffix}`;
+    if (!currencyLookaround.test(localClause)) {
       ambiguous.push(token.trim());
     }
   }

@@ -43,15 +43,15 @@ export function AuditToolbar({
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200">
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
-              {totals.verde} Verdes
+              {totals.verde} {totals.verde === 1 ? 'Verificado' : 'Verificados'}
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200">
               <AlertTriangle className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
-              {totals.ambar} Ámbar
+              {totals.ambar} {totals.ambar === 1 ? 'Ámbar' : 'Ámbar'}
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-800 ring-1 ring-rose-200">
               <ShieldBan className="h-3.5 w-3.5 text-rose-600" aria-hidden="true" />
-              {totals.rojo} Rojos
+              {totals.rojo} {totals.rojo === 1 ? 'Bloqueado' : 'Bloqueados'}
             </span>
           </div>
         </div>

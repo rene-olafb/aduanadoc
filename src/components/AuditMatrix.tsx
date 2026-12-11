@@ -33,9 +33,9 @@ const BADGE_STYLES: Record<AuditStatus, string> = {
 };
 
 const BADGE_TEXT: Record<AuditStatus, string> = {
-  verde: 'Verde',
-  ambar: 'Ámbar',
-  rojo: 'Rojo',
+  verde: 'Verificado',
+  ambar: 'Revisar',
+  rojo: 'Bloqueado',
 };
 
 const FILTER_OPTIONS: { id: MatrixFilter; label: string }[] = [
@@ -86,7 +86,7 @@ export function AuditMatrix({
             {auditedContracts.length === 1 ? 'contrato' : 'contratos'})
           </h2>
           <p className="mt-0.5 text-xs text-slate-500">
-            Haz clic en cualquier celda para inspeccionar el rubro y saltar al fragmento exacto en el visor lateral.
+            Semáforo de integridad documental (no evalúa riesgo jurídico) · Haz clic en una celda para saltar al fragmento exacto en el visor del contrato.
           </p>
         </div>
 
