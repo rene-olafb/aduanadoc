@@ -93,10 +93,9 @@ export function UploadPanel({
           {/* Top Editorial Block */}
           <div className="px-6 pt-9 pb-8 sm:px-10 sm:pt-11">
             <div className="text-center">
-              <p className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 text-[11px] font-medium text-neutral-600">
-                <span>Verificación determinista pre-firma ·</span>
-                <span className="font-mono text-neutral-900">0% IA</span>
-                <span>en control</span>
+              <p className="inline-block rounded-full border border-neutral-200 bg-neutral-50 px-3.5 py-1 text-center text-[11px] leading-snug font-medium text-neutral-600">
+                Verificación determinista pre-firma ·{' '}
+                <span className="font-mono text-neutral-900">0% IA</span> en control
               </p>
 
               <h1 className="mx-auto mt-5 max-w-2xl text-2xl font-semibold tracking-[-0.025em] text-neutral-950 sm:text-[32px] sm:leading-[1.18]">

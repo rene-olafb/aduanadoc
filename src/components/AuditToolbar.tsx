@@ -3,8 +3,8 @@ import {
   CheckCircle2,
   FileJson,
   FileSpreadsheet,
-  FlaskConical,
   RotateCcw,
+  ShieldAlert,
   ShieldBan,
   ShieldCheck,
 } from 'lucide-react';
@@ -29,7 +29,6 @@ export function AuditToolbar({
   mxConvention,
   onToggleMxConvention,
   hallucinationActive,
-  hallucinationNotice,
   onToggleHallucination,
   onExportCsv,
   onExportJson,
@@ -96,19 +95,19 @@ export function AuditToolbar({
             onClick={onToggleHallucination}
             className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
               hallucinationActive
-                ? 'border-rose-600 bg-rose-600 text-white hover:bg-rose-700'
+                ? 'border-neutral-950 bg-neutral-950 text-white hover:bg-neutral-800'
                 : 'border-neutral-200 bg-white text-neutral-600 hover:border-neutral-300 hover:bg-neutral-50 hover:text-neutral-900'
             }`}
           >
             {hallucinationActive ? (
               <>
                 <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                <span>Restaurar real</span>
+                <span>Finalizar prueba</span>
               </>
             ) : (
               <>
-                <FlaskConical className="h-3 w-3 text-neutral-400" aria-hidden="true" />
-                <span>Simular alucinación</span>
+                <ShieldAlert className="h-3 w-3 text-neutral-500" aria-hidden="true" />
+                <span>Probar bloqueo de error</span>
               </>
             )}
           </button>
@@ -135,12 +134,17 @@ export function AuditToolbar({
         </div>
       </div>
 
-      {hallucinationActive && hallucinationNotice && (
-        <div className="mt-2.5 flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-900">
-          <FlaskConical className="h-3.5 w-3.5 shrink-0 text-rose-600" aria-hidden="true" />
-          <span>
-            <strong>Simulación activa:</strong> {hallucinationNotice} Observa el bloqueo determinista en Rojo.
-          </span>
+      {hallucinationActive && (
+        <div className="mt-2.5 flex items-start gap-2.5 rounded-lg border border-rose-200 bg-rose-50/70 px-3.5 py-2.5 text-xs text-rose-950">
+          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
+          <div>
+            <p className="font-semibold text-rose-950">Prueba de control activa</p>
+            <p className="mt-0.5 leading-relaxed text-rose-900/90">
+              Se introdujo un error deliberado en el contrato de suministro: la pena convencional
+              pasó de 15% (texto original) a 35% (dato alterado). El sistema detectó la discrepancia
+              contra el documento y bloqueó el rubro de Penalidades automáticamente.
+            </p>
+          </div>
         </div>
       )}
     </section>
