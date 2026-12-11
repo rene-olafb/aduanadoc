@@ -2,18 +2,20 @@ import { useRef, type ChangeEvent } from 'react';
 import {
   FileCheck2,
   FileText,
-  Info,
   Loader2,
   Play,
   Square,
   Upload,
 } from 'lucide-react';
 
+export type AppPage = 'audit' | 'brief';
+
 interface HeaderProps {
+  activePage: AppPage;
   contractCount: number;
   isLoading: boolean;
   isExtracting: boolean;
-  onOpenBrief: () => void;
+  onChangePage: (page: AppPage) => void;
   onUploadFiles: (files: FileList | File[]) => void;
   onLoadSamples: () => void;
   onRunExtraction: () => void;
@@ -21,14 +23,15 @@ interface HeaderProps {
 }
 
 /**
- * Minimal Harvey + Vercel light-mode header.
- * Hides duplicate action buttons when no files are loaded and shows demo environment tag.
+ * Clean executive header with two top-level tabs: Auditoría | Ficha técnica y negocio.
+ * No developer jargon badges; action buttons appear only when working with files in Auditoría.
  */
 export function Header({
+  activePage,
   contractCount,
   isLoading,
   isExtracting,
-  onOpenBrief,
+  onChangePage,
   onUploadFiles,
   onLoadSamples,
   onRunExtraction,
@@ -46,46 +49,51 @@ export function Header({
 
   return (
     <header className="sticky top-0 z-30 border-b border-neutral-200 bg-white/95 backdrop-blur-sm">
-      <div className="mx-auto flex min-h-14 max-w-[1440px] flex-wrap items-center justify-between gap-x-3 gap-y-2.5 px-4 py-2.5 sm:px-6 lg:px-8">
-        {/* Brand */}
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-neutral-950 text-white">
-            <FileCheck2 className="h-4 w-4" aria-hidden="true" />
-          </div>
-          <span className="text-[15px] font-semibold tracking-tight text-neutral-950">
-            AduanaDoc
-          </span>
-          <span className="hidden rounded border border-neutral-200 bg-neutral-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-neutral-500 sm:inline-block">
-            Stateless · .docx
-          </span>
+      <div className="mx-auto flex min-h-14 max-w-[1440px] flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-4 py-2.5 sm:px-6 lg:px-8">
+        {/* Brand + Top-Level Navigation Tabs */}
+        <div className="flex flex-wrap items-center gap-5">
+          <button
+            type="button"
+            onClick={() => onChangePage('audit')}
+            className="flex items-center gap-2.5 text-left"
+          >
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-neutral-950 text-white">
+              <FileCheck2 className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <span className="text-[15px] font-semibold tracking-tight text-neutral-950">
+              AduanaDoc
+            </span>
+          </button>
+
+          <nav aria-label="Secciones principales" className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => onChangePage('audit')}
+              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                activePage === 'audit'
+                  ? 'bg-neutral-100 text-neutral-950'
+                  : 'text-neutral-500 hover:bg-neutral-50 hover:text-neutral-900'
+              }`}
+            >
+              Auditoría
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangePage('brief')}
+              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                activePage === 'brief'
+                  ? 'bg-neutral-100 text-neutral-950'
+                  : 'text-neutral-500 hover:bg-neutral-50 hover:text-neutral-900'
+              }`}
+            >
+              Ficha técnica y negocio
+            </button>
+          </nav>
         </div>
 
-        {/* Right slot: discrete brief + demo tag when empty, brief + primary actions when loaded */}
-        {contractCount === 0 ? (
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={onOpenBrief}
-              className="inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-600 transition-colors hover:border-neutral-300 hover:bg-neutral-50 hover:text-neutral-950"
-            >
-              <Info className="h-3.5 w-3.5 text-neutral-400" aria-hidden="true" />
-              <span>¿Por qué no ChatGPT? · Ficha técnica</span>
-            </button>
-            <span className="hidden font-mono text-[11px] tracking-wider text-neutral-400 uppercase md:inline-block">
-              ENTORNO DEMO · SIN PERSISTENCIA
-            </span>
-          </div>
-        ) : (
+        {/* Right slot: primary file actions only when working inside Auditoría with files loaded */}
+        {activePage === 'audit' && contractCount > 0 && (
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={onOpenBrief}
-              title="Comparativa frente a ChatGPT, ficha técnica y modelo de negocio"
-              className="inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2.5 py-1.5 text-xs font-medium text-neutral-600 transition-colors hover:border-neutral-300 hover:bg-neutral-50 hover:text-neutral-950"
-            >
-              <Info className="h-3.5 w-3.5 text-neutral-400" aria-hidden="true" />
-              <span className="hidden sm:inline">Ficha técnica</span>
-            </button>
             <input
               ref={fileInputRef}
               type="file"

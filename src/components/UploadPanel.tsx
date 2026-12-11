@@ -94,18 +94,16 @@ export function UploadPanel({
           <div className="px-6 pt-9 pb-8 sm:px-10 sm:pt-11">
             <div className="text-center">
               <p className="inline-block rounded-full border border-neutral-200 bg-neutral-50 px-3.5 py-1 text-center text-[11px] leading-snug font-medium text-neutral-600">
-                Verificación determinista pre-firma ·{' '}
-                <span className="font-mono text-neutral-900">0% IA</span> en control
+                Revisión de contratos Word antes de firma
               </p>
 
               <h1 className="mx-auto mt-5 max-w-2xl text-2xl font-semibold tracking-[-0.025em] text-neutral-950 sm:text-[32px] sm:leading-[1.18]">
-                Audita lotes de contratos sin confiar a ciegas en la IA
+                Revisa lotes de contratos en minutos, con cada cifra comprobada
               </h1>
 
               <p className="mx-auto mt-3.5 max-w-xl text-sm leading-relaxed text-neutral-500">
-                Extrae seis rubros críticos y somételos a validación en código puro: cada dato exige
-                cita literal exacta, las ambigüedades de divisa o fecha se señalan y las
-                alucinaciones se bloquean antes de exportar a Excel.
+                Sube tus borradores de Word para extraer partes, plazos, montos y penalidades. Cada
+                dato se coteja automáticamente contra el texto original antes de pasar a tu Excel.
               </p>
             </div>
 
@@ -141,13 +139,10 @@ export function UploadPanel({
                 <UploadCloud className="h-5 w-5" aria-hidden="true" />
               </div>
               <p className="mt-3 text-sm font-medium text-neutral-900">
-                Arrastra tus contratos <span className="font-mono text-[13px]">.docx</span> aquí o
-                haz clic para seleccionar
+                Arrastra tus contratos de Word (.docx) aquí o haz clic para seleccionarlos
               </p>
               <p className="mt-1 text-xs text-neutral-500">
-                Lectura local en navegador con huella{' '}
-                <span className="font-mono text-[11px] text-neutral-700">SHA-256</span> · Formato{' '}
-                <span className="font-mono text-[11px] text-neutral-700">.docx</span>
+                Solo formato Word (.docx) · Tus documentos se procesan al momento y no se guardan
               </p>
             </div>
 
@@ -164,7 +159,7 @@ export function UploadPanel({
                 ) : (
                   <FileText className="h-3.5 w-3.5 text-neutral-300" aria-hidden="true" />
                 )}
-                <span>Probar con lote de ejemplo (3 contratos sintéticos)</span>
+                <span>Probar con 3 contratos de ejemplo</span>
               </button>
             </div>
           </div>
@@ -173,31 +168,29 @@ export function UploadPanel({
           <div className="grid grid-cols-1 divide-y divide-neutral-200 border-t border-neutral-200 bg-neutral-50/40 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
             <div className="p-5">
               <p className="text-xs font-semibold text-neutral-900">
-                <span className="font-mono text-neutral-400">01 ·</span> Lectura local +{' '}
-                <span className="font-mono text-[11px]">SHA-256</span>
+                <span className="font-mono text-neutral-400">01 ·</span> Sube tus contratos
               </p>
               <p className="mt-1.5 text-xs leading-relaxed text-neutral-500">
-                Numeración exacta de párrafos y tablas sin guardar archivos en servidor.
+                Carga uno o varios borradores de Word para numerar sus párrafos y tablas.
               </p>
             </div>
 
             <div className="p-5">
               <p className="text-xs font-semibold text-neutral-900">
-                <span className="font-mono text-neutral-400">02 ·</span> Extracción (Capa 1)
+                <span className="font-mono text-neutral-400">02 ·</span> Revisa los 6 puntos clave
               </p>
               <p className="mt-1.5 text-xs leading-relaxed text-neutral-500">
-                Seis rubros clave con cita literal y cifras de respaldo.
+                Obtén partes, objeto, vigencia, montos, penalidades y confidencialidad con su cita
+                exacta.
               </p>
             </div>
 
             <div className="p-5">
               <p className="text-xs font-semibold text-neutral-900">
-                <span className="font-mono text-neutral-400">03 ·</span> Control determinista (Capa 2)
+                <span className="font-mono text-neutral-400">03 ·</span> Valida y descarga tu Excel
               </p>
               <p className="mt-1.5 text-xs leading-relaxed text-neutral-500">
-                Bloqueo automático de desajustes y exportación auditable en{' '}
-                <span className="font-mono text-[11px] text-neutral-700">CSV</span> y{' '}
-                <span className="font-mono text-[11px] text-neutral-700">JSON</span>.
+                Revisa alertas de divisa o fecha, bloquea errores de lectura y exporta tu matriz.
               </p>
             </div>
           </div>
