@@ -12,6 +12,7 @@ export interface ParsedContract {
   id: string;
   fileName: string;
   fileSize: number;
+  sha256: string;
   loadedAt: string;
   source: 'upload' | 'sample';
   rawText: string;

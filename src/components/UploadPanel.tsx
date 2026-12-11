@@ -7,6 +7,7 @@ import {
   FolderOpen,
   Loader2,
   Play,
+  RefreshCw,
   Sparkles,
   Square,
   Table2,
@@ -28,6 +29,7 @@ interface UploadPanelProps {
   onUploadFiles: (files: FileList | File[]) => void;
   onLoadSamples: () => void;
   onRunExtraction: () => void;
+  onRetryContract: (contractId: string) => void;
   onCancelExtraction: () => void;
   onRemoveContract: (id: string) => void;
   onClearAll: () => void;
@@ -53,6 +55,7 @@ export function UploadPanel({
   onUploadFiles,
   onLoadSamples,
   onRunExtraction,
+  onRetryContract,
   onCancelExtraction,
   onRemoveContract,
   onClearAll,
@@ -296,15 +299,28 @@ export function UploadPanel({
                     </div>
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => onRemoveContract(contract.id)}
-                    title={`Quitar ${contract.fileName}`}
-                    aria-label={`Quitar ${contract.fileName}`}
-                    className="mt-1 rounded-md p-1 text-slate-400 opacity-70 transition-colors hover:bg-slate-200/70 hover:text-slate-700 group-hover:opacity-100"
-                  >
-                    <X className="h-4 w-4" aria-hidden="true" />
-                  </button>
+                  <div className="mt-1 flex shrink-0 items-center gap-1">
+                    {ext?.status === 'error' && !isExtracting && (
+                      <button
+                        type="button"
+                        onClick={() => onRetryContract(contract.id)}
+                        title={`Reintentar ${contract.fileName}`}
+                        className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700 transition-colors hover:bg-rose-100"
+                      >
+                        <RefreshCw className="h-2.5 w-2.5" aria-hidden="true" />
+                        <span>Reintentar</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => onRemoveContract(contract.id)}
+                      title={`Quitar ${contract.fileName}`}
+                      aria-label={`Quitar ${contract.fileName}`}
+                      className="rounded-md p-1 text-slate-400 opacity-70 transition-colors hover:bg-slate-200/70 hover:text-slate-700 group-hover:opacity-100"
+                    >
+                      <X className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
                 </li>
               );
             })}

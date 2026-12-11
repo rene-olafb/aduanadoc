@@ -38,6 +38,7 @@ export interface AuditedRubro {
 export interface AuditedContract {
   contractId: string;
   fileName: string;
+  sha256: string;
   model: string;
   extractedAt: string;
   mxConventionApplied: boolean;

@@ -1,17 +1,27 @@
+import { useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
   FileJson,
   FileSpreadsheet,
+  Filter,
   ShieldBan,
 } from 'lucide-react';
 import type { AuditedContract, AuditStatus } from '../types/audit';
 import { RUBRO_DEFINITIONS, type RubroKey } from '../types/extraction';
 
+type MatrixFilter = 'all' | 'alerts' | AuditStatus;
+
 interface AuditMatrixProps {
   auditedContracts: AuditedContract[];
   selectedContractId: string | null;
-  onSelectCell: (contractId: string, rubroKey: RubroKey, paragraphIds: string[]) => void;
+  onSelectCell: (
+    contractId: string,
+    rubroKey: RubroKey,
+    paragraphIds: string[],
+    quote: string,
+    status: AuditStatus
+  ) => void;
   onExportCsv: () => void;
   onExportJson: () => void;
 }
@@ -28,6 +38,20 @@ const BADGE_TEXT: Record<AuditStatus, string> = {
   rojo: 'Rojo',
 };
 
+const FILTER_OPTIONS: { id: MatrixFilter; label: string }[] = [
+  { id: 'all', label: 'Todos' },
+  { id: 'alerts', label: 'Solo alertas (Ámbar + Rojo)' },
+  { id: 'verde', label: 'Verdes' },
+  { id: 'ambar', label: 'Ámbar' },
+  { id: 'rojo', label: 'Rojo' },
+];
+
+function matchesFilter(status: AuditStatus, filter: MatrixFilter): boolean {
+  if (filter === 'all') return true;
+  if (filter === 'alerts') return status === 'ambar' || status === 'rojo';
+  return status === filter;
+}
+
 function StatusIcon({ status }: { status: AuditStatus }) {
   if (status === 'verde') {
     return <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-600" aria-hidden="true" />;
@@ -39,8 +63,8 @@ function StatusIcon({ status }: { status: AuditStatus }) {
 }
 
 /**
- * Consolidated matrix (Contracts × 6 Rubros) audited deterministically by Capa 2.
- * Clicking any cell selects that contract and jumps to the cited paragraph in the lateral viewer.
+ * Consolidated matrix (Contracts × 6 Rubros) audited deterministically by Capa 2,
+ * with quick risk filters and click-to-jump paragraph + quote highlighting.
  */
 export function AuditMatrix({
   auditedContracts,
@@ -49,6 +73,8 @@ export function AuditMatrix({
   onExportCsv,
   onExportJson,
 }: AuditMatrixProps) {
+  const [filter, setFilter] = useState<MatrixFilter>('all');
+
   if (auditedContracts.length === 0) return null;
 
   return (
@@ -60,7 +86,7 @@ export function AuditMatrix({
             {auditedContracts.length === 1 ? 'contrato' : 'contratos'})
           </h2>
           <p className="mt-0.5 text-xs text-slate-500">
-            Haz clic en cualquier celda para inspeccionar el rubro y saltar al párrafo exacto en el visor lateral.
+            Haz clic en cualquier celda para inspeccionar el rubro y saltar al fragmento exacto en el visor lateral.
           </p>
         </div>
 
@@ -82,6 +108,31 @@ export function AuditMatrix({
             <span>Bitácora auditable (.json)</span>
           </button>
         </div>
+      </div>
+
+      {/* Quick status filter bar */}
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-100 bg-slate-50/60 px-5 py-2.5">
+        <span className="mr-1 inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500">
+          <Filter className="h-3 w-3" aria-hidden="true" />
+          Vista:
+        </span>
+        {FILTER_OPTIONS.map((opt) => {
+          const active = filter === opt.id;
+          return (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setFilter(opt.id)}
+              className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                active
+                  ? 'bg-slate-900 text-white shadow-2xs'
+                  : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              {opt.label}
+            </button>
+          );
+        })}
       </div>
 
       <div className="overflow-x-auto">
@@ -112,14 +163,25 @@ export function AuditMatrix({
                   </td>
                   {RUBRO_DEFINITIONS.map(({ key }) => {
                     const cell = contract.rubros[key];
+                    const isVisible = matchesFilter(cell.status, filter);
                     return (
                       <td key={key} className="px-3 py-3 align-top">
                         <button
                           type="button"
                           onClick={() =>
-                            onSelectCell(contract.contractId, key, cell.matchedParagraphIds)
+                            onSelectCell(
+                              contract.contractId,
+                              key,
+                              cell.matchedParagraphIds,
+                              cell.extraction.cita_literal,
+                              cell.status
+                            )
                           }
-                          className="group flex w-full flex-col items-start gap-1.5 rounded-lg border border-transparent p-1.5 text-left transition-colors hover:border-slate-200 hover:bg-white"
+                          className={`group flex w-full flex-col items-start gap-1.5 rounded-lg border border-transparent p-1.5 text-left transition-all ${
+                            isVisible
+                              ? 'opacity-100 hover:border-slate-200 hover:bg-white'
+                              : 'opacity-25 hover:opacity-60'
+                          }`}
                         >
                           <span
                             className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${BADGE_STYLES[cell.status]}`}

@@ -42,6 +42,7 @@ function triggerDownload(blob: Blob, fileName: string): void {
 export function buildAuditCsv(auditedContracts: AuditedContract[]): string {
   const headers = [
     'Contrato',
+    'SHA256_Documento',
     'Rubro',
     'Estado',
     'Integridad',
@@ -79,6 +80,7 @@ export function buildAuditCsv(auditedContracts: AuditedContract[]): string {
 
       rows.push([
         contract.fileName,
+        contract.sha256,
         label,
         STATUS_DISPLAY[rubro.status],
         rubro.statusLabel,
@@ -143,6 +145,7 @@ export function buildAuditJsonLog(
     },
     contratos: auditedContracts.map((contract) => ({
       archivo: contract.fileName,
+      sha256_documento: contract.sha256,
       modelo_capa_1: contract.model,
       extraido_en: contract.extractedAt,
       conteo_estados: contract.counts,

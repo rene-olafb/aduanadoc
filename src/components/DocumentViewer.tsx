@@ -1,32 +1,152 @@
-import { useEffect, useMemo, useState } from 'react';
-import { BookOpenCheck, Search, Table2 } from 'lucide-react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  BookOpenCheck,
+  Cpu,
+  Fingerprint,
+  Search,
+  ShieldCheck,
+  Table2,
+  UploadCloud,
+} from 'lucide-react';
+import type { AuditStatus } from '../types/audit';
 import type { DocumentParagraph, ParsedContract } from '../types/document';
 
 interface DocumentViewerProps {
   contract: ParsedContract | null;
   highlightedParagraphIds?: string[];
+  highlightedQuote?: string | null;
+  highlightedStatus?: AuditStatus | null;
   highlightNonce?: number;
+}
+
+const MARK_STYLES: Record<AuditStatus, string> = {
+  verde: 'rounded bg-emerald-200/80 px-0.5 text-emerald-950',
+  ambar: 'rounded bg-amber-200/85 px-0.5 text-amber-950',
+  rojo: 'rounded bg-rose-200/85 px-0.5 text-rose-950',
+};
+
+const ROW_HIGHLIGHT_STYLES: Record<AuditStatus, string> = {
+  verde: 'border-emerald-300 bg-emerald-50/70 ring-2 ring-emerald-200/70',
+  ambar: 'border-amber-300 bg-amber-50/70 ring-2 ring-amber-200/70',
+  rojo: 'border-rose-300 bg-rose-50/70 ring-2 ring-rose-200/70',
+};
+
+const ID_HIGHLIGHT_STYLES: Record<AuditStatus, string> = {
+  verde: 'text-emerald-700',
+  ambar: 'text-amber-700',
+  rojo: 'text-rose-700',
+};
+
+function normalizeChar(ch: string): string {
+  if (/[\u00A0\u2000-\u200B\u202F\u205F\u3000\t\r\n]/.test(ch)) return ' ';
+  if (/[\u201C\u201D\u00AB\u00BB]/.test(ch)) return '"';
+  if (/[\u2018\u2019\u2032]/.test(ch)) return "'";
+  if (/[\u2013\u2014\u2212]/.test(ch)) return '-';
+  return ch.toLowerCase();
+}
+
+/**
+ * Finds the exact [start, end) range in `original` matching `quote` after
+ * whitespace/typographic normalization, without altering the rendered original text.
+ */
+function findNormalizedMatchRange(
+  original: string,
+  quote: string
+): { start: number; end: number } | null {
+  const cleanedQuote = quote
+    .replace(/^["""'«\s…]+|["""'»\s…]+$/g, '')
+    .replace(/^\.{3}|\.{3}$/g, '');
+
+  const normQuoteChars: string[] = [];
+  let prevQuoteSpace = false;
+  for (const ch of cleanedQuote) {
+    const n = normalizeChar(ch);
+    if (n === ' ') {
+      if (!prevQuoteSpace && normQuoteChars.length > 0) {
+        normQuoteChars.push(' ');
+        prevQuoteSpace = true;
+      }
+    } else {
+      normQuoteChars.push(n);
+      prevQuoteSpace = false;
+    }
+  }
+  const normQuote = normQuoteChars.join('').trim();
+  if (normQuote.length < 4) return null;
+
+  const normChars: string[] = [];
+  const origIndices: number[] = [];
+  let prevSpace = false;
+
+  for (let i = 0; i < original.length; i++) {
+    const n = normalizeChar(original[i]);
+    if (n === ' ') {
+      if (!prevSpace && normChars.length > 0) {
+        normChars.push(' ');
+        origIndices.push(i);
+        prevSpace = true;
+      }
+    } else {
+      normChars.push(n);
+      origIndices.push(i);
+      prevSpace = false;
+    }
+  }
+
+  const normText = normChars.join('');
+  const matchIdx = normText.indexOf(normQuote);
+  if (matchIdx === -1) return null;
+
+  const start = origIndices[matchIdx];
+  const lastNormIdx = Math.min(matchIdx + normQuote.length - 1, origIndices.length - 1);
+  const end = origIndices[lastNormIdx] + 1;
+  return { start, end };
+}
+
+function renderWithMark(
+  text: string,
+  quote: string | null | undefined,
+  status: AuditStatus
+): ReactNode {
+  if (!quote) return text;
+  const range = findNormalizedMatchRange(text, quote);
+  if (!range) return text;
+  return (
+    <>
+      {text.slice(0, range.start)}
+      <mark className={MARK_STYLES[status]}>{text.slice(range.start, range.end)}</mark>
+      {text.slice(range.end)}
+    </>
+  );
 }
 
 function ParagraphRow({
   paragraph,
   isHighlighted,
+  highlightedQuote,
+  highlightedStatus,
 }: {
   paragraph: DocumentParagraph;
   isHighlighted: boolean;
+  highlightedQuote: string | null;
+  highlightedStatus: AuditStatus;
 }) {
+  const quoteToMark = isHighlighted ? highlightedQuote : null;
+
   return (
     <div
       id={`viewer-p-${paragraph.id}`}
       className={`group flex gap-3.5 rounded-lg border px-3.5 py-2.5 transition-colors ${
         isHighlighted
-          ? 'border-emerald-300 bg-emerald-50/70 ring-2 ring-emerald-200/70'
+          ? ROW_HIGHLIGHT_STYLES[highlightedStatus]
           : 'border-transparent hover:border-slate-200/80 hover:bg-slate-50/80'
       }`}
     >
       <span
         className={`mt-0.5 w-9 shrink-0 font-mono text-[11px] font-semibold select-none ${
-          isHighlighted ? 'text-emerald-700' : 'text-slate-400 group-hover:text-slate-600'
+          isHighlighted
+            ? ID_HIGHLIGHT_STYLES[highlightedStatus]
+            : 'text-slate-400 group-hover:text-slate-600'
         }`}
       >
         {paragraph.id}
@@ -34,7 +154,9 @@ function ParagraphRow({
 
       <div className="min-w-0 flex-1">
         {paragraph.kind === 'heading' ? (
-          <p className="text-sm font-bold tracking-tight text-slate-900">{paragraph.text}</p>
+          <p className="text-sm font-bold tracking-tight text-slate-900">
+            {renderWithMark(paragraph.text, quoteToMark, highlightedStatus)}
+          </p>
         ) : paragraph.kind === 'table-row' && paragraph.cells ? (
           <div className="space-y-1.5">
             <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-slate-600 uppercase">
@@ -52,7 +174,11 @@ function ParagraphRow({
                   key={idx}
                   className="border-r border-slate-200/80 pr-2 last:border-r-0 last:pr-0"
                 >
-                  {cell || <span className="text-slate-400">—</span>}
+                  {cell ? (
+                    renderWithMark(cell, quoteToMark, highlightedStatus)
+                  ) : (
+                    <span className="text-slate-400">—</span>
+                  )}
                 </div>
               ))}
             </div>
@@ -60,10 +186,12 @@ function ParagraphRow({
         ) : paragraph.kind === 'list-item' ? (
           <div className="flex items-start gap-2 text-sm leading-relaxed text-slate-700">
             <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-400" />
-            <span>{paragraph.text}</span>
+            <span>{renderWithMark(paragraph.text, quoteToMark, highlightedStatus)}</span>
           </div>
         ) : (
-          <p className="text-sm leading-relaxed text-slate-700">{paragraph.text}</p>
+          <p className="text-sm leading-relaxed text-slate-700">
+            {renderWithMark(paragraph.text, quoteToMark, highlightedStatus)}
+          </p>
         )}
       </div>
     </div>
@@ -71,11 +199,14 @@ function ParagraphRow({
 }
 
 /**
- * Lateral document viewer rendering numbered paragraphs extracted by mammoth.
+ * Lateral document viewer rendering numbered paragraphs extracted by mammoth,
+ * with exact <mark> quote highlighting and forensic SHA-256 fingerprint.
  */
 export function DocumentViewer({
   contract,
   highlightedParagraphIds = [],
+  highlightedQuote = null,
+  highlightedStatus = null,
   highlightNonce = 0,
 }: DocumentViewerProps) {
   const [query, setQuery] = useState('');
@@ -84,6 +215,8 @@ export function DocumentViewer({
     () => new Set(highlightedParagraphIds),
     [highlightedParagraphIds]
   );
+
+  const effectiveStatus: AuditStatus = highlightedStatus ?? 'verde';
 
   useEffect(() => {
     setQuery('');
@@ -115,17 +248,59 @@ export function DocumentViewer({
 
   if (!contract) {
     return (
-      <section className="flex min-h-[540px] flex-col items-center justify-center rounded-xl border border-slate-200 bg-white p-10 text-center shadow-xs">
-        <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-400">
+      <section className="flex min-h-[540px] flex-col items-center justify-center rounded-xl border border-slate-200 bg-white p-8 text-center shadow-xs sm:p-10">
+        <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-500">
           <BookOpenCheck className="h-6 w-6" aria-hidden="true" />
         </div>
-        <h2 className="mt-4 text-base font-semibold text-slate-900">
-          Visor lateral de párrafos numerados
+        <h2 className="mt-4 text-base font-bold text-slate-900">
+          Auditoría en 3 pasos — 100% Stateless
         </h2>
-        <p className="mt-1.5 max-w-md text-sm leading-relaxed text-slate-500">
-          Selecciona un contrato del lote o carga los 3 contratos sintéticos de ejemplo para
-          inspeccionar los párrafos extraídos con <code className="font-mono text-xs text-slate-700">mammoth</code>.
+        <p className="mt-1.5 max-w-lg text-sm leading-relaxed text-slate-500">
+          Interponemos una aduana determinista en código puro entre el LLM y el abogado antes de la
+          firma. Carga tus contratos o usa el lote sintético para comenzar.
         </p>
+
+        <div className="mt-7 grid w-full max-w-2xl grid-cols-1 gap-3 text-left sm:grid-cols-3">
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+            <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-slate-900 text-[11px] text-white">
+                1
+              </span>
+              <UploadCloud className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+              <span>Carga .docx</span>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-slate-500">
+              Extracción local con <code className="font-mono text-[11px]">mammoth</code> y huella{' '}
+              <code className="font-mono text-[11px]">SHA-256</code> en tu navegador.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+            <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-slate-900 text-[11px] text-white">
+                2
+              </span>
+              <Cpu className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+              <span>Capa 1 (IA)</span>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-slate-500">
+              Extracción secuencial de 6 rubros con esquema estricto y citas literales.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+            <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-slate-900 text-[11px] text-white">
+                3
+              </span>
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+              <span>Capa 2 (0% IA)</span>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-slate-500">
+              Verifica citas y cifras, bloquea desajustes en Rojo y exporta `.csv` + `.json`.
+            </p>
+          </div>
+        </div>
       </section>
     );
   }
@@ -136,7 +311,7 @@ export function DocumentViewer({
       <div className="border-b border-slate-200 bg-white px-5 py-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h2 className="truncate text-base font-bold text-slate-900">{contract.fileName}</h2>
               <span
                 className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${
@@ -146,6 +321,13 @@ export function DocumentViewer({
                 }`}
               >
                 {contract.source === 'sample' ? 'Contrato sintético' : 'Archivo local'}
+              </span>
+              <span
+                title={`SHA-256: ${contract.sha256}`}
+                className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[10px] font-medium text-slate-600"
+              >
+                <Fingerprint className="h-3 w-3 text-slate-400" aria-hidden="true" />
+                <span>SHA-256: {contract.sha256.slice(0, 12)}</span>
               </span>
             </div>
             <p className="mt-1 text-xs text-slate-500">
@@ -183,6 +365,8 @@ export function DocumentViewer({
                 key={paragraph.id}
                 paragraph={paragraph}
                 isHighlighted={highlightedSet.has(paragraph.id)}
+                highlightedQuote={highlightedQuote}
+                highlightedStatus={effectiveStatus}
               />
             ))}
           </div>

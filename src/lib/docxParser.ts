@@ -138,6 +138,16 @@ function buildContractId(fileName: string): string {
   return `${slug || 'contrato'}-${randomSuffix}`;
 }
 
+async function computeSha256(buffer: ArrayBuffer): Promise<string> {
+  if (typeof crypto === 'undefined' || !crypto.subtle) {
+    return 'no-disponible';
+  }
+  const digest = await crypto.subtle.digest('SHA-256', buffer);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
 /**
  * Parses an in-memory .docx ArrayBuffer using mammoth in the browser.
  */
@@ -145,9 +155,10 @@ export async function parseDocxArrayBuffer(
   buffer: ArrayBuffer,
   meta: { fileName: string; fileSize: number; source: 'upload' | 'sample' }
 ): Promise<ParsedContract> {
-  const [htmlResult, rawResult] = await Promise.all([
+  const [htmlResult, rawResult, sha256] = await Promise.all([
     mammoth.convertToHtml({ arrayBuffer: buffer }),
     mammoth.extractRawText({ arrayBuffer: buffer }),
+    computeSha256(buffer),
   ]);
 
   const blocks = extractOrderedBlocks(htmlResult.value);
@@ -181,6 +192,7 @@ export async function parseDocxArrayBuffer(
     id: buildContractId(meta.fileName),
     fileName: meta.fileName,
     fileSize: meta.fileSize,
+    sha256,
     loadedAt: new Date().toISOString(),
     source: meta.source,
     rawText,

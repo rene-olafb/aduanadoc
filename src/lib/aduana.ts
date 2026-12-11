@@ -454,6 +454,7 @@ export function auditContract(
   return {
     contractId: contract.id,
     fileName: contract.fileName,
+    sha256: contract.sha256,
     model: extraction.model,
     extractedAt: extraction.extractedAt,
     mxConventionApplied: options.mxConvention,

@@ -10,8 +10,8 @@ import { UploadPanel } from './components/UploadPanel';
 import { auditContract, injectControlledHallucination } from './lib/aduana';
 import { loadSampleContracts, parseDocxFile } from './lib/docxParser';
 import { downloadAuditCsv, downloadAuditJson } from './lib/exportAudit';
-import { extractBatchSequentially } from './lib/extractClient';
-import type { AuditedContract } from './types/audit';
+import { extractBatchSequentially, extractSingleContract } from './lib/extractClient';
+import type { AuditedContract, AuditStatus } from './types/audit';
 import type { ParsedContract } from './types/document';
 import type { ContractExtractionState, RubroKey } from './types/extraction';
 
@@ -32,6 +32,8 @@ export function App() {
     notice: null,
   });
   const [highlightedParagraphIds, setHighlightedParagraphIds] = useState<string[]>([]);
+  const [highlightedQuote, setHighlightedQuote] = useState<string | null>(null);
+  const [highlightedStatus, setHighlightedStatus] = useState<AuditStatus | null>(null);
   const [highlightNonce, setHighlightNonce] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [isExtracting, setIsExtracting] = useState(false);
@@ -252,6 +254,68 @@ export function App() {
     abortControllerRef.current?.abort();
   };
 
+  const handleRetryContract = async (contractId: string) => {
+    if (isExtracting) return;
+    const contract = contracts.find((c) => c.id === contractId);
+    if (!contract) return;
+
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    setIsExtracting(true);
+    setErrorMessage(null);
+    setSelectedId(contract.id);
+    setExtractionProgressText(`Reintentando extracción: ${contract.fileName}...`);
+
+    setExtractions((prev) => ({
+      ...prev,
+      [contract.id]: {
+        contractId: contract.id,
+        fileName: contract.fileName,
+        status: 'processing',
+      },
+    }));
+
+    const startedAt = performance.now();
+    try {
+      const result = await extractSingleContract(contract, controller.signal);
+      const durationMs = Math.round(performance.now() - startedAt);
+      setExtractions((prev) => ({
+        ...prev,
+        [contract.id]: {
+          contractId: contract.id,
+          fileName: contract.fileName,
+          status: 'done',
+          result,
+          durationMs,
+        },
+      }));
+      setExtractionProgressText(`Reintento exitoso: ${contract.fileName} auditado.`);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        setExtractionProgressText('Reintento cancelado por el usuario.');
+      } else {
+        const durationMs = Math.round(performance.now() - startedAt);
+        const message =
+          err instanceof Error ? err.message : `Error al reintentar "${contract.fileName}".`;
+        setExtractions((prev) => ({
+          ...prev,
+          [contract.id]: {
+            contractId: contract.id,
+            fileName: contract.fileName,
+            status: 'error',
+            error: message,
+            durationMs,
+          },
+        }));
+        setExtractionProgressText(`Reintento con error en ${contract.fileName}.`);
+      }
+    } finally {
+      abortControllerRef.current = null;
+      setIsExtracting(false);
+    }
+  };
+
   const handleToggleHallucination = () => {
     if (hallucination.active) {
       setHallucination({ active: false, targetContractId: null, notice: null });
@@ -285,20 +349,32 @@ export function App() {
   const handleSelectContract = (id: string) => {
     setSelectedId(id);
     setHighlightedParagraphIds([]);
+    setHighlightedQuote(null);
+    setHighlightedStatus(null);
   };
 
-  const handleJumpToParagraphs = (paragraphIds: string[]) => {
+  const handleJumpToParagraphs = (
+    paragraphIds: string[],
+    quote: string,
+    status: AuditStatus
+  ) => {
     setHighlightedParagraphIds(paragraphIds);
+    setHighlightedQuote(quote);
+    setHighlightedStatus(status);
     setHighlightNonce((n) => n + 1);
   };
 
   const handleSelectMatrixCell = (
     contractId: string,
     _rubroKey: RubroKey,
-    paragraphIds: string[]
+    paragraphIds: string[],
+    quote: string,
+    status: AuditStatus
   ) => {
     setSelectedId(contractId);
     setHighlightedParagraphIds(paragraphIds);
+    setHighlightedQuote(quote);
+    setHighlightedStatus(status);
     setHighlightNonce((n) => n + 1);
   };
 
@@ -401,6 +477,7 @@ export function App() {
               onUploadFiles={handleUploadFiles}
               onLoadSamples={handleLoadSamples}
               onRunExtraction={handleRunExtraction}
+              onRetryContract={handleRetryContract}
               onCancelExtraction={handleCancelExtraction}
               onRemoveContract={handleRemoveContract}
               onClearAll={handleClearAll}
@@ -412,11 +489,15 @@ export function App() {
               contract={selectedContract}
               extraction={selectedExtraction}
               audited={selectedAudited}
+              isExtracting={isExtracting}
+              onRetryContract={handleRetryContract}
               onJumpToParagraphs={handleJumpToParagraphs}
             />
             <DocumentViewer
               contract={selectedContract}
               highlightedParagraphIds={highlightedParagraphIds}
+              highlightedQuote={highlightedQuote}
+              highlightedStatus={highlightedStatus}
               highlightNonce={highlightNonce}
             />
           </div>
