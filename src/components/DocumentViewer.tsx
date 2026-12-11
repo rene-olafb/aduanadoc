@@ -4,7 +4,8 @@ import type { DocumentParagraph, ParsedContract } from '../types/document';
 
 interface DocumentViewerProps {
   contract: ParsedContract | null;
-  highlightedParagraphId?: string | null;
+  highlightedParagraphIds?: string[];
+  highlightNonce?: number;
 }
 
 function ParagraphRow({
@@ -72,20 +73,34 @@ function ParagraphRow({
 /**
  * Lateral document viewer rendering numbered paragraphs extracted by mammoth.
  */
-export function DocumentViewer({ contract, highlightedParagraphId = null }: DocumentViewerProps) {
+export function DocumentViewer({
+  contract,
+  highlightedParagraphIds = [],
+  highlightNonce = 0,
+}: DocumentViewerProps) {
   const [query, setQuery] = useState('');
+
+  const highlightedSet = useMemo(
+    () => new Set(highlightedParagraphIds),
+    [highlightedParagraphIds]
+  );
 
   useEffect(() => {
     setQuery('');
   }, [contract?.id]);
 
   useEffect(() => {
-    if (!highlightedParagraphId) return;
-    const el = document.getElementById(`viewer-p-${highlightedParagraphId}`);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-  }, [highlightedParagraphId]);
+    if (highlightedParagraphIds.length === 0) return;
+    setQuery('');
+    const firstId = highlightedParagraphIds[0];
+    const timer = window.setTimeout(() => {
+      const el = document.getElementById(`viewer-p-${firstId}`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [highlightedParagraphIds, highlightNonce, contract?.id]);
 
   const filteredParagraphs = useMemo(() => {
     if (!contract) return [];
@@ -167,7 +182,7 @@ export function DocumentViewer({ contract, highlightedParagraphId = null }: Docu
               <ParagraphRow
                 key={paragraph.id}
                 paragraph={paragraph}
-                isHighlighted={paragraph.id === highlightedParagraphId}
+                isHighlighted={highlightedSet.has(paragraph.id)}
               />
             ))}
           </div>

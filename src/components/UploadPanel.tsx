@@ -1,23 +1,34 @@
 import { useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import {
+  AlertCircle,
+  CheckCircle2,
+  Clock,
   FileText,
   FolderOpen,
   Loader2,
+  Play,
   Sparkles,
+  Square,
   Table2,
   Trash2,
   UploadCloud,
   X,
 } from 'lucide-react';
 import type { ParsedContract } from '../types/document';
+import type { ContractExtractionState } from '../types/extraction';
 
 interface UploadPanelProps {
   contracts: ParsedContract[];
   selectedId: string | null;
+  extractions: Record<string, ContractExtractionState>;
   isLoading: boolean;
+  isExtracting: boolean;
+  extractionProgressText: string | null;
   onSelectContract: (id: string) => void;
   onUploadFiles: (files: FileList | File[]) => void;
   onLoadSamples: () => void;
+  onRunExtraction: () => void;
+  onCancelExtraction: () => void;
   onRemoveContract: (id: string) => void;
   onClearAll: () => void;
 }
@@ -34,10 +45,15 @@ function formatBytes(bytes: number): string {
 export function UploadPanel({
   contracts,
   selectedId,
+  extractions,
   isLoading,
+  isExtracting,
+  extractionProgressText,
   onSelectContract,
   onUploadFiles,
   onLoadSamples,
+  onRunExtraction,
+  onCancelExtraction,
   onRemoveContract,
   onClearAll,
 }: UploadPanelProps) {
@@ -121,20 +137,48 @@ export function UploadPanel({
           </p>
         </div>
 
-        <div className="mt-3 flex items-center gap-2">
+        <div className="mt-3 flex flex-col gap-2">
           <button
             type="button"
             onClick={onLoadSamples}
-            disabled={isLoading}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-slate-900 bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+            disabled={isLoading || isExtracting}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-800 shadow-2xs transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isLoading ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             ) : (
-              <Sparkles className="h-4 w-4 text-amber-300" aria-hidden="true" />
+              <Sparkles className="h-4 w-4 text-amber-500" aria-hidden="true" />
             )}
             <span>Cargar lote de ejemplo (3 contratos)</span>
           </button>
+
+          {!isExtracting ? (
+            <button
+              type="button"
+              onClick={onRunExtraction}
+              disabled={contracts.length === 0 || isLoading}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-slate-900 bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+              <span>Extraer con IA — Capa 1 ({contracts.length})</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onCancelExtraction}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-rose-600 bg-rose-600 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-rose-700"
+            >
+              <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+              <span>Cancelar extracción</span>
+            </button>
+          )}
+
+          {extractionProgressText && (
+            <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-medium text-slate-600">
+              {isExtracting && <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-slate-500" />}
+              <span>{extractionProgressText}</span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -170,6 +214,7 @@ export function UploadPanel({
           <ul className="divide-y divide-slate-100">
             {contracts.map((contract) => {
               const isSelected = contract.id === selectedId;
+              const ext = extractions[contract.id];
               return (
                 <li
                   key={contract.id}
@@ -192,7 +237,7 @@ export function UploadPanel({
                       <FileText className="h-4 w-4" aria-hidden="true" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center justify-between gap-2">
                         <p
                           className={`truncate text-sm font-semibold ${
                             isSelected ? 'text-slate-900' : 'text-slate-800'
@@ -200,6 +245,30 @@ export function UploadPanel({
                         >
                           {contract.fileName}
                         </p>
+                        {ext?.status === 'processing' && (
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 ring-1 ring-amber-200">
+                            <Loader2 className="h-2.5 w-2.5 animate-spin" />
+                            IA…
+                          </span>
+                        )}
+                        {ext?.status === 'queued' && (
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                            <Clock className="h-2.5 w-2.5" />
+                            Cola
+                          </span>
+                        )}
+                        {ext?.status === 'done' && (
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                            <CheckCircle2 className="h-2.5 w-2.5" />
+                            Extraído
+                          </span>
+                        )}
+                        {ext?.status === 'error' && (
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700 ring-1 ring-rose-200">
+                            <AlertCircle className="h-2.5 w-2.5" />
+                            Error
+                          </span>
+                        )}
                       </div>
                       <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
                         <span

@@ -1,27 +1,97 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { AlertCircle, X } from 'lucide-react';
+import { AuditMatrix } from './components/AuditMatrix';
+import { AuditToolbar } from './components/AuditToolbar';
+import { AuditedDetailPanel } from './components/AuditedDetailPanel';
 import { DocumentViewer } from './components/DocumentViewer';
 import { GovernanceBanner } from './components/GovernanceBanner';
 import { Header } from './components/Header';
 import { UploadPanel } from './components/UploadPanel';
+import { auditContract, injectControlledHallucination } from './lib/aduana';
 import { loadSampleContracts, parseDocxFile } from './lib/docxParser';
+import { downloadAuditCsv, downloadAuditJson } from './lib/exportAudit';
+import { extractBatchSequentially } from './lib/extractClient';
+import type { AuditedContract } from './types/audit';
 import type { ParsedContract } from './types/document';
+import type { ContractExtractionState, RubroKey } from './types/extraction';
+
+interface HallucinationState {
+  active: boolean;
+  targetContractId: string | null;
+  notice: string | null;
+}
 
 export function App() {
   const [contracts, setContracts] = useState<ParsedContract[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [extractions, setExtractions] = useState<Record<string, ContractExtractionState>>({});
+  const [mxConvention, setMxConvention] = useState(false);
+  const [hallucination, setHallucination] = useState<HallucinationState>({
+    active: false,
+    targetContractId: null,
+    notice: null,
+  });
+  const [highlightedParagraphIds, setHighlightedParagraphIds] = useState<string[]>([]);
+  const [highlightNonce, setHighlightNonce] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
+  const [isExtracting, setIsExtracting] = useState(false);
+  const [extractionProgressText, setExtractionProgressText] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   const selectedContract = useMemo(
     () => contracts.find((c) => c.id === selectedId) ?? null,
     [contracts, selectedId]
   );
 
+  const selectedExtraction = selectedContract ? (extractions[selectedContract.id] ?? null) : null;
+
   const totalParagraphs = useMemo(
     () => contracts.reduce((acc, c) => acc + c.paragraphs.length, 0),
     [contracts]
   );
+
+  const extractedCount = useMemo(
+    () => contracts.filter((c) => extractions[c.id]?.status === 'done').length,
+    [contracts, extractions]
+  );
+
+  // Capa 2 deterministic audit computed reactively in memory (0 AI calls)
+  const { auditedList, auditedById, totals } = useMemo(() => {
+    const list: AuditedContract[] = [];
+    const byId: Record<string, AuditedContract> = {};
+    const agg = { verde: 0, ambar: 0, rojo: 0 };
+
+    for (const contract of contracts) {
+      const ext = extractions[contract.id];
+      if (!ext || ext.status !== 'done' || !ext.result) continue;
+
+      let effectiveExtraction = ext.result;
+      let simulatedRubros: Partial<Record<RubroKey, boolean>> | undefined;
+
+      if (hallucination.active && hallucination.targetContractId === contract.id) {
+        const sim = injectControlledHallucination(ext.result);
+        effectiveExtraction = sim.mutated;
+        simulatedRubros = { [sim.targetRubro]: true };
+      }
+
+      const audited = auditContract(contract, effectiveExtraction, {
+        mxConvention,
+        simulatedRubros,
+      });
+
+      list.push(audited);
+      byId[contract.id] = audited;
+      agg.verde += audited.counts.verde;
+      agg.ambar += audited.counts.ambar;
+      agg.rojo += audited.counts.rojo;
+    }
+
+    return { auditedList: list, auditedById: byId, totals: agg };
+  }, [contracts, extractions, mxConvention, hallucination]);
+
+  const selectedAudited = selectedContract ? (auditedById[selectedContract.id] ?? null) : null;
 
   const mergeContracts = (incoming: ParsedContract[]) => {
     setContracts((prev) => {
@@ -33,6 +103,7 @@ export function App() {
     });
     if (incoming.length > 0) {
       setSelectedId(incoming[0].id);
+      setHighlightedParagraphIds([]);
     }
   };
 
@@ -80,32 +151,202 @@ export function App() {
     }
   };
 
+  const handleRunExtraction = async () => {
+    if (contracts.length === 0 || isExtracting) return;
+
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    setIsExtracting(true);
+    setErrorMessage(null);
+    setHallucination({ active: false, targetContractId: null, notice: null });
+    setHighlightedParagraphIds([]);
+    setExtractionProgressText(`Preparando lote secuencial (${contracts.length} contratos)...`);
+
+    const initialMap: Record<string, ContractExtractionState> = {};
+    for (const c of contracts) {
+      initialMap[c.id] = {
+        contractId: c.id,
+        fileName: c.fileName,
+        status: 'queued',
+      };
+    }
+    setExtractions(initialMap);
+
+    let successCount = 0;
+    let errorCount = 0;
+
+    try {
+      await extractBatchSequentially(
+        contracts,
+        {
+          onStartContract: (contract, index, total) => {
+            setSelectedId(contract.id);
+            setExtractionProgressText(
+              `Procesando ${index + 1}/${total}: ${contract.fileName}...`
+            );
+            setExtractions((prev) => ({
+              ...prev,
+              [contract.id]: {
+                contractId: contract.id,
+                fileName: contract.fileName,
+                status: 'processing',
+              },
+            }));
+          },
+          onSuccessContract: (contract, result, durationMs) => {
+            successCount += 1;
+            setExtractions((prev) => ({
+              ...prev,
+              [contract.id]: {
+                contractId: contract.id,
+                fileName: contract.fileName,
+                status: 'done',
+                result,
+                durationMs,
+              },
+            }));
+          },
+          onErrorContract: (contract, message, durationMs) => {
+            errorCount += 1;
+            setExtractions((prev) => ({
+              ...prev,
+              [contract.id]: {
+                contractId: contract.id,
+                fileName: contract.fileName,
+                status: 'error',
+                error: message,
+                durationMs,
+              },
+            }));
+          },
+          onDelayBetweenContracts: (nextContract, delayMs) => {
+            setExtractionProgressText(
+              `Pausa anti-429 (${(delayMs / 1000).toFixed(1)} s) antes de ${nextContract.fileName}...`
+            );
+          },
+        },
+        controller.signal
+      );
+
+      setExtractionProgressText(
+        errorCount === 0
+          ? `Lote completado y auditado: ${successCount}/${contracts.length} contratos.`
+          : `Lote finalizado: ${successCount} exitosos, ${errorCount} con error.`
+      );
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        setExtractionProgressText('Extracción cancelada por el usuario.');
+      } else {
+        setErrorMessage(
+          err instanceof Error ? err.message : 'Error inesperado durante la extracción.'
+        );
+      }
+    } finally {
+      abortControllerRef.current = null;
+      setIsExtracting(false);
+    }
+  };
+
+  const handleCancelExtraction = () => {
+    abortControllerRef.current?.abort();
+  };
+
+  const handleToggleHallucination = () => {
+    if (hallucination.active) {
+      setHallucination({ active: false, targetContractId: null, notice: null });
+      return;
+    }
+
+    // Prefer contract 03 (Suministro with clean 15% penalty), otherwise selected or first extracted
+    const preferred =
+      contracts.find(
+        (c) =>
+          c.fileName.toLowerCase().includes('suministro') &&
+          extractions[c.id]?.status === 'done'
+      ) ??
+      (selectedContract && extractions[selectedContract.id]?.status === 'done'
+        ? selectedContract
+        : contracts.find((c) => extractions[c.id]?.status === 'done'));
+
+    if (!preferred) return;
+    const extResult = extractions[preferred.id]?.result;
+    if (!extResult) return;
+
+    const preview = injectControlledHallucination(extResult);
+    setSelectedId(preferred.id);
+    setHallucination({
+      active: true,
+      targetContractId: preferred.id,
+      notice: `${preferred.fileName}: ${preview.description}`,
+    });
+  };
+
+  const handleSelectContract = (id: string) => {
+    setSelectedId(id);
+    setHighlightedParagraphIds([]);
+  };
+
+  const handleJumpToParagraphs = (paragraphIds: string[]) => {
+    setHighlightedParagraphIds(paragraphIds);
+    setHighlightNonce((n) => n + 1);
+  };
+
+  const handleSelectMatrixCell = (
+    contractId: string,
+    _rubroKey: RubroKey,
+    paragraphIds: string[]
+  ) => {
+    setSelectedId(contractId);
+    setHighlightedParagraphIds(paragraphIds);
+    setHighlightNonce((n) => n + 1);
+  };
+
   const handleRemoveContract = (id: string) => {
+    if (isExtracting) return;
     setContracts((prev) => {
       const next = prev.filter((c) => c.id !== id);
       if (selectedId === id) {
         setSelectedId(next[0]?.id ?? null);
+        setHighlightedParagraphIds([]);
       }
       return next;
     });
+    setExtractions((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+    if (hallucination.targetContractId === id) {
+      setHallucination({ active: false, targetContractId: null, notice: null });
+    }
   };
 
   const handleClearAll = () => {
+    if (isExtracting) return;
     setContracts([]);
     setSelectedId(null);
+    setExtractions({});
+    setHallucination({ active: false, targetContractId: null, notice: null });
+    setHighlightedParagraphIds([]);
+    setExtractionProgressText(null);
     setErrorMessage(null);
   };
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900">
       <GovernanceBanner />
-      <Header contractCount={contracts.length} totalParagraphs={totalParagraphs} />
+      <Header
+        contractCount={contracts.length}
+        totalParagraphs={totalParagraphs}
+        extractedCount={extractedCount}
+      />
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
         {errorMessage && (
           <div
             role="alert"
-            className="mb-5 flex items-start justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+            className="flex items-start justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
           >
             <div className="flex items-start gap-2.5">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
@@ -122,22 +363,62 @@ export function App() {
           </div>
         )}
 
+        {auditedList.length > 0 && (
+          <>
+            <AuditToolbar
+              totals={totals}
+              mxConvention={mxConvention}
+              onToggleMxConvention={() => setMxConvention((v) => !v)}
+              hallucinationActive={hallucination.active}
+              hallucinationNotice={hallucination.notice}
+              onToggleHallucination={handleToggleHallucination}
+            />
+            <AuditMatrix
+              auditedContracts={auditedList}
+              selectedContractId={selectedId}
+              onSelectCell={handleSelectMatrixCell}
+              onExportCsv={() => downloadAuditCsv(auditedList)}
+              onExportJson={() =>
+                downloadAuditJson(auditedList, {
+                  mxConvention,
+                  hallucinationActive: hallucination.active,
+                })
+              }
+            />
+          </>
+        )}
+
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="lg:col-span-5 xl:col-span-4">
             <UploadPanel
               contracts={contracts}
               selectedId={selectedId}
+              extractions={extractions}
               isLoading={isLoading}
-              onSelectContract={setSelectedId}
+              isExtracting={isExtracting}
+              extractionProgressText={extractionProgressText}
+              onSelectContract={handleSelectContract}
               onUploadFiles={handleUploadFiles}
               onLoadSamples={handleLoadSamples}
+              onRunExtraction={handleRunExtraction}
+              onCancelExtraction={handleCancelExtraction}
               onRemoveContract={handleRemoveContract}
               onClearAll={handleClearAll}
             />
           </div>
 
-          <div className="lg:col-span-7 xl:col-span-8">
-            <DocumentViewer contract={selectedContract} />
+          <div className="flex flex-col gap-6 lg:col-span-7 xl:col-span-8">
+            <AuditedDetailPanel
+              contract={selectedContract}
+              extraction={selectedExtraction}
+              audited={selectedAudited}
+              onJumpToParagraphs={handleJumpToParagraphs}
+            />
+            <DocumentViewer
+              contract={selectedContract}
+              highlightedParagraphIds={highlightedParagraphIds}
+              highlightNonce={highlightNonce}
+            />
           </div>
         </div>
       </main>
