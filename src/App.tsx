@@ -6,7 +6,7 @@ import { AuditedDetailPanel } from './components/AuditedDetailPanel';
 import { DocumentViewer } from './components/DocumentViewer';
 import { GovernanceBanner } from './components/GovernanceBanner';
 import { Header } from './components/Header';
-import { UploadPanel } from './components/UploadPanel';
+import { UploadPanel, type WorkspaceView } from './components/UploadPanel';
 import { auditContract, injectControlledHallucination } from './lib/aduana';
 import { loadSampleContracts, parseDocxFile } from './lib/docxParser';
 import { downloadAuditCsv, downloadAuditJson } from './lib/exportAudit';
@@ -24,6 +24,8 @@ interface HallucinationState {
 export function App() {
   const [contracts, setContracts] = useState<ParsedContract[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [activeView, setActiveView] = useState<WorkspaceView>('split');
+  const [activeRubroKey, setActiveRubroKey] = useState<RubroKey | null>(null);
   const [extractions, setExtractions] = useState<Record<string, ContractExtractionState>>({});
   const [mxConvention, setMxConvention] = useState(false);
   const [hallucination, setHallucination] = useState<HallucinationState>({
@@ -48,16 +50,6 @@ export function App() {
   );
 
   const selectedExtraction = selectedContract ? (extractions[selectedContract.id] ?? null) : null;
-
-  const totalParagraphs = useMemo(
-    () => contracts.reduce((acc, c) => acc + c.paragraphs.length, 0),
-    [contracts]
-  );
-
-  const extractedCount = useMemo(
-    () => contracts.filter((c) => extractions[c.id]?.status === 'done').length,
-    [contracts, extractions]
-  );
 
   // Capa 2 deterministic audit computed reactively in memory (0 AI calls)
   const { auditedList, auditedById, totals } = useMemo(() => {
@@ -105,7 +97,11 @@ export function App() {
     });
     if (incoming.length > 0) {
       setSelectedId(incoming[0].id);
+      setActiveView('split');
+      setActiveRubroKey(null);
       setHighlightedParagraphIds([]);
+      setHighlightedQuote(null);
+      setHighlightedStatus(null);
     }
   };
 
@@ -162,7 +158,10 @@ export function App() {
     setIsExtracting(true);
     setErrorMessage(null);
     setHallucination({ active: false, targetContractId: null, notice: null });
+    setActiveRubroKey(null);
     setHighlightedParagraphIds([]);
+    setHighlightedQuote(null);
+    setHighlightedStatus(null);
     setExtractionProgressText(`Preparando lote secuencial (${contracts.length} contratos)...`);
 
     const initialMap: Record<string, ContractExtractionState> = {};
@@ -265,6 +264,7 @@ export function App() {
     setIsExtracting(true);
     setErrorMessage(null);
     setSelectedId(contract.id);
+    setActiveView('split');
     setExtractionProgressText(`Reintentando extracción: ${contract.fileName}...`);
 
     setExtractions((prev) => ({
@@ -322,7 +322,6 @@ export function App() {
       return;
     }
 
-    // Prefer contract 03 (Suministro with clean 15% penalty), otherwise selected or first extracted
     const preferred =
       contracts.find(
         (c) =>
@@ -339,6 +338,8 @@ export function App() {
 
     const preview = injectControlledHallucination(extResult);
     setSelectedId(preferred.id);
+    setActiveView('split');
+    setActiveRubroKey(preview.targetRubro);
     setHallucination({
       active: true,
       targetContractId: preferred.id,
@@ -348,16 +349,19 @@ export function App() {
 
   const handleSelectContract = (id: string) => {
     setSelectedId(id);
+    setActiveRubroKey(null);
     setHighlightedParagraphIds([]);
     setHighlightedQuote(null);
     setHighlightedStatus(null);
   };
 
   const handleJumpToParagraphs = (
+    rubroKey: RubroKey,
     paragraphIds: string[],
     quote: string,
     status: AuditStatus
   ) => {
+    setActiveRubroKey(rubroKey);
     setHighlightedParagraphIds(paragraphIds);
     setHighlightedQuote(quote);
     setHighlightedStatus(status);
@@ -366,12 +370,14 @@ export function App() {
 
   const handleSelectMatrixCell = (
     contractId: string,
-    _rubroKey: RubroKey,
+    rubroKey: RubroKey,
     paragraphIds: string[],
     quote: string,
     status: AuditStatus
   ) => {
     setSelectedId(contractId);
+    setActiveView('split');
+    setActiveRubroKey(rubroKey);
     setHighlightedParagraphIds(paragraphIds);
     setHighlightedQuote(quote);
     setHighlightedStatus(status);
@@ -384,7 +390,10 @@ export function App() {
       const next = prev.filter((c) => c.id !== id);
       if (selectedId === id) {
         setSelectedId(next[0]?.id ?? null);
+        setActiveRubroKey(null);
         setHighlightedParagraphIds([]);
+        setHighlightedQuote(null);
+        setHighlightedStatus(null);
       }
       return next;
     });
@@ -402,23 +411,38 @@ export function App() {
     if (isExtracting) return;
     setContracts([]);
     setSelectedId(null);
+    setActiveView('split');
+    setActiveRubroKey(null);
     setExtractions({});
     setHallucination({ active: false, targetContractId: null, notice: null });
     setHighlightedParagraphIds([]);
+    setHighlightedQuote(null);
+    setHighlightedStatus(null);
     setExtractionProgressText(null);
     setErrorMessage(null);
   };
+
+  const handleExportCsv = () => downloadAuditCsv(auditedList);
+  const handleExportJson = () =>
+    downloadAuditJson(auditedList, {
+      mxConvention,
+      hallucinationActive: hallucination.active,
+    });
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900">
       <GovernanceBanner />
       <Header
         contractCount={contracts.length}
-        totalParagraphs={totalParagraphs}
-        extractedCount={extractedCount}
+        isLoading={isLoading}
+        isExtracting={isExtracting}
+        onUploadFiles={handleUploadFiles}
+        onLoadSamples={handleLoadSamples}
+        onRunExtraction={handleRunExtraction}
+        onCancelExtraction={handleCancelExtraction}
       />
 
-      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-[1440px] space-y-4 px-4 py-5 sm:px-6 lg:px-8">
         {errorMessage && (
           <div
             role="alert"
@@ -439,69 +463,74 @@ export function App() {
           </div>
         )}
 
+        {/* Step 1: Dropzone when empty, or horizontal contract tabs + Split/Matrix switcher */}
+        <UploadPanel
+          contracts={contracts}
+          selectedId={selectedId}
+          extractions={extractions}
+          hasAuditResults={auditedList.length > 0}
+          activeView={activeView}
+          isLoading={isLoading}
+          isExtracting={isExtracting}
+          extractionProgressText={extractionProgressText}
+          onChangeView={setActiveView}
+          onSelectContract={handleSelectContract}
+          onUploadFiles={handleUploadFiles}
+          onLoadSamples={handleLoadSamples}
+          onRetryContract={handleRetryContract}
+          onRemoveContract={handleRemoveContract}
+          onClearAll={handleClearAll}
+        />
+
+        {/* Capa 2 Control Strip */}
         {auditedList.length > 0 && (
-          <>
-            <AuditToolbar
-              totals={totals}
-              mxConvention={mxConvention}
-              onToggleMxConvention={() => setMxConvention((v) => !v)}
-              hallucinationActive={hallucination.active}
-              hallucinationNotice={hallucination.notice}
-              onToggleHallucination={handleToggleHallucination}
-            />
+          <AuditToolbar
+            totals={totals}
+            mxConvention={mxConvention}
+            onToggleMxConvention={() => setMxConvention((v) => !v)}
+            hallucinationActive={hallucination.active}
+            hallucinationNotice={hallucination.notice}
+            onToggleHallucination={handleToggleHallucination}
+            onExportCsv={handleExportCsv}
+            onExportJson={handleExportJson}
+          />
+        )}
+
+        {/* Main Stage: Split-View 50/50 OR Full Batch Matrix */}
+        {contracts.length > 0 && (
+          activeView === 'matrix' && auditedList.length > 0 ? (
             <AuditMatrix
               auditedContracts={auditedList}
               selectedContractId={selectedId}
               onSelectCell={handleSelectMatrixCell}
-              onExportCsv={() => downloadAuditCsv(auditedList)}
-              onExportJson={() =>
-                downloadAuditJson(auditedList, {
-                  mxConvention,
-                  hallucinationActive: hallucination.active,
-                })
-              }
+              onExportCsv={handleExportCsv}
+              onExportJson={handleExportJson}
             />
-          </>
+          ) : (
+            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+              <div className="lg:col-span-6">
+                <AuditedDetailPanel
+                  contract={selectedContract}
+                  extraction={selectedExtraction}
+                  audited={selectedAudited}
+                  activeRubroKey={activeRubroKey}
+                  isExtracting={isExtracting}
+                  onRetryContract={handleRetryContract}
+                  onJumpToParagraphs={handleJumpToParagraphs}
+                />
+              </div>
+              <div className="lg:col-span-6">
+                <DocumentViewer
+                  contract={selectedContract}
+                  highlightedParagraphIds={highlightedParagraphIds}
+                  highlightedQuote={highlightedQuote}
+                  highlightedStatus={highlightedStatus}
+                  highlightNonce={highlightNonce}
+                />
+              </div>
+            </div>
+          )
         )}
-
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="lg:col-span-5 xl:col-span-4">
-            <UploadPanel
-              contracts={contracts}
-              selectedId={selectedId}
-              extractions={extractions}
-              isLoading={isLoading}
-              isExtracting={isExtracting}
-              extractionProgressText={extractionProgressText}
-              onSelectContract={handleSelectContract}
-              onUploadFiles={handleUploadFiles}
-              onLoadSamples={handleLoadSamples}
-              onRunExtraction={handleRunExtraction}
-              onRetryContract={handleRetryContract}
-              onCancelExtraction={handleCancelExtraction}
-              onRemoveContract={handleRemoveContract}
-              onClearAll={handleClearAll}
-            />
-          </div>
-
-          <div className="flex flex-col gap-6 lg:col-span-7 xl:col-span-8">
-            <AuditedDetailPanel
-              contract={selectedContract}
-              extraction={selectedExtraction}
-              audited={selectedAudited}
-              isExtracting={isExtracting}
-              onRetryContract={handleRetryContract}
-              onJumpToParagraphs={handleJumpToParagraphs}
-            />
-            <DocumentViewer
-              contract={selectedContract}
-              highlightedParagraphIds={highlightedParagraphIds}
-              highlightedQuote={highlightedQuote}
-              highlightedStatus={highlightedStatus}
-              highlightNonce={highlightNonce}
-            />
-          </div>
-        </div>
       </main>
     </div>
   );

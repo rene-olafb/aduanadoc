@@ -1,55 +1,124 @@
-import { FileCheck2, Lock } from 'lucide-react';
+import { useRef, type ChangeEvent } from 'react';
+import {
+  FileCheck2,
+  FileText,
+  Loader2,
+  Play,
+  Square,
+  Upload,
+} from 'lucide-react';
 
 interface HeaderProps {
   contractCount: number;
-  totalParagraphs: number;
-  extractedCount: number;
+  isLoading: boolean;
+  isExtracting: boolean;
+  onUploadFiles: (files: FileList | File[]) => void;
+  onLoadSamples: () => void;
+  onRunExtraction: () => void;
+  onCancelExtraction: () => void;
 }
 
 /**
- * Corporate LegalTech top navigation header showing batch metrics and stateless badge.
+ * Minimal Harvey + Vercel light-mode header.
+ * Hides duplicate action buttons when no files are loaded and shows demo environment tag.
  */
-export function Header({ contractCount, totalParagraphs, extractedCount }: HeaderProps) {
+export function Header({
+  contractCount,
+  isLoading,
+  isExtracting,
+  onUploadFiles,
+  onLoadSamples,
+  onRunExtraction,
+  onCancelExtraction,
+}: HeaderProps) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const files = event.target.files;
+    if (files && files.length > 0) {
+      onUploadFiles(files);
+    }
+    event.target.value = '';
+  };
+
   return (
-    <header className="border-b border-slate-200 bg-white">
-      <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-        <div className="flex items-center gap-3.5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white shadow-sm">
-            <FileCheck2 className="h-5 w-5" aria-hidden="true" />
+    <header className="sticky top-0 z-30 border-b border-neutral-200 bg-white/95 backdrop-blur-sm">
+      <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        {/* Brand */}
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-neutral-950 text-white">
+            <FileCheck2 className="h-4 w-4" aria-hidden="true" />
           </div>
-          <div>
-            <div className="flex items-center gap-2.5">
-              <h1 className="text-xl font-bold tracking-tight text-slate-900">AduanaDoc</h1>
-              <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
-                Pre-Firma · v1.0
-              </span>
-            </div>
-            <p className="mt-0.5 text-sm text-slate-500">
-              Auditoría Determinista de Lotes <code className="font-mono text-xs text-slate-700">.docx</code> Pre-Firma
-            </p>
-          </div>
+          <span className="text-[15px] font-semibold tracking-tight text-neutral-950">
+            AduanaDoc
+          </span>
+          <span className="hidden rounded border border-neutral-200 bg-neutral-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-neutral-500 sm:inline-block">
+            Stateless · .docx
+          </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
-            <span>
-              {contractCount} {contractCount === 1 ? 'contrato' : 'contratos'} · {totalParagraphs}{' '}
-              párrafos
-            </span>
+        {/* Right slot: discrete monospace tag when empty, primary actions when loaded */}
+        {contractCount === 0 ? (
+          <span className="font-mono text-[11px] tracking-wider text-neutral-400 uppercase">
+            ENTORNO DEMO · SIN PERSISTENCIA
+          </span>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              multiple
+              onChange={handleFileChange}
+              className="hidden"
+            />
+
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isLoading || isExtracting}
+              className="inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 transition-colors hover:border-neutral-300 hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Upload className="h-3.5 w-3.5 text-neutral-500" aria-hidden="true" />
+              <span>Subir .docx</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onLoadSamples}
+              disabled={isLoading || isExtracting}
+              className="inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-xs font-medium text-neutral-800 transition-colors hover:border-neutral-300 hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {isLoading ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-neutral-600" aria-hidden="true" />
+              ) : (
+                <FileText className="h-3.5 w-3.5 text-neutral-500" aria-hidden="true" />
+              )}
+              <span>Lote de ejemplo (3)</span>
+            </button>
+
+            {!isExtracting ? (
+              <button
+                type="button"
+                onClick={onRunExtraction}
+                disabled={isLoading}
+                className="inline-flex items-center gap-1.5 rounded-md bg-neutral-950 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Play className="h-3 w-3 fill-current" aria-hidden="true" />
+                <span>Auditar lote ({contractCount})</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onCancelExtraction}
+                className="inline-flex items-center gap-1.5 rounded-md bg-rose-600 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-rose-700"
+              >
+                <Square className="h-3 w-3 fill-current" aria-hidden="true" />
+                <span>Cancelar</span>
+              </button>
+            )}
           </div>
-          {contractCount > 0 && (
-            <div className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700">
-              <span>
-                Capa 1: {extractedCount}/{contractCount} extraídos
-              </span>
-            </div>
-          )}
-          <div className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600">
-            <Lock className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-            <span>100% Stateless · Solo .docx</span>
-          </div>
-        </div>
+        )}
       </div>
     </header>
   );

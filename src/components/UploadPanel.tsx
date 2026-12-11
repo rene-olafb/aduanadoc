@@ -3,14 +3,11 @@ import {
   AlertCircle,
   CheckCircle2,
   Clock,
+  Columns2,
   FileText,
-  FolderOpen,
+  LayoutGrid,
   Loader2,
-  Play,
   RefreshCw,
-  Sparkles,
-  Square,
-  Table2,
   Trash2,
   UploadCloud,
   X,
@@ -18,45 +15,44 @@ import {
 import type { ParsedContract } from '../types/document';
 import type { ContractExtractionState } from '../types/extraction';
 
+export type WorkspaceView = 'split' | 'matrix';
+
 interface UploadPanelProps {
   contracts: ParsedContract[];
   selectedId: string | null;
   extractions: Record<string, ContractExtractionState>;
+  hasAuditResults: boolean;
+  activeView: WorkspaceView;
   isLoading: boolean;
   isExtracting: boolean;
   extractionProgressText: string | null;
+  onChangeView: (view: WorkspaceView) => void;
   onSelectContract: (id: string) => void;
   onUploadFiles: (files: FileList | File[]) => void;
   onLoadSamples: () => void;
-  onRunExtraction: () => void;
   onRetryContract: (contractId: string) => void;
-  onCancelExtraction: () => void;
   onRemoveContract: (id: string) => void;
   onClearAll: () => void;
 }
 
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  const kb = bytes / 1024;
-  return `${kb.toFixed(1)} KB`;
-}
-
 /**
- * Multi-.docx upload dropzone, synthetic batch loader button, and contract queue list.
+ * Empty state: Harvey + Vercel editorial light-mode landing with 1px grid.
+ * Loaded state: compact horizontal contract tabs + Split-View / Matrix switcher.
  */
 export function UploadPanel({
   contracts,
   selectedId,
   extractions,
+  hasAuditResults,
+  activeView,
   isLoading,
   isExtracting,
   extractionProgressText,
+  onChangeView,
   onSelectContract,
   onUploadFiles,
   onLoadSamples,
-  onRunExtraction,
   onRetryContract,
-  onCancelExtraction,
   onRemoveContract,
   onClearAll,
 }: UploadPanelProps) {
@@ -90,243 +86,263 @@ export function UploadPanel({
     }
   };
 
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-sm font-semibold text-slate-900">1. Lote de contratos (.docx)</h2>
-            <p className="mt-1 text-xs leading-relaxed text-slate-500">
-              Extracción local en navegador con <code className="font-mono text-[11px] text-slate-700">mammoth</code>. Ningún archivo se persiste en base de datos.
-            </p>
-          </div>
-        </div>
+  if (contracts.length === 0) {
+    return (
+      <section className="mx-auto max-w-3xl py-6 sm:py-10">
+        <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
+          {/* Top Editorial Block */}
+          <div className="px-6 pt-9 pb-8 sm:px-10 sm:pt-11">
+            <div className="text-center">
+              <p className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 text-[11px] font-medium text-neutral-600">
+                <span>Verificación determinista pre-firma ·</span>
+                <span className="font-mono text-neutral-900">0% IA</span>
+                <span>en control</span>
+              </p>
 
-        <div
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
-          onClick={() => !isLoading && inputRef.current?.click()}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if ((e.key === 'Enter' || e.key === ' ') && !isLoading) {
-              e.preventDefault();
-              inputRef.current?.click();
-            }
-          }}
-          className={`mt-4 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-6 text-center transition-colors ${
-            isDragging
-              ? 'border-slate-900 bg-slate-50'
-              : 'border-slate-200 bg-slate-50/60 hover:border-slate-300 hover:bg-slate-50'
-          } ${isLoading ? 'pointer-events-none opacity-60' : ''}`}
-        >
-          <input
-            ref={inputRef}
-            type="file"
-            accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-            multiple
-            onChange={handleFileChange}
-            className="hidden"
-          />
-          <div className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-2xs">
-            <UploadCloud className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <p className="mt-3 text-sm font-semibold text-slate-800">
-            Arrastra archivos .docx o haz clic para seleccionar
-          </p>
-          <p className="mt-1 text-xs text-slate-500">
-            Admite carga múltiple simultánea · Solo formato Word (.docx)
-          </p>
-        </div>
+              <h1 className="mx-auto mt-5 max-w-2xl text-2xl font-semibold tracking-[-0.025em] text-neutral-950 sm:text-[32px] sm:leading-[1.18]">
+                Audita lotes de contratos sin confiar a ciegas en la IA
+              </h1>
 
-        <div className="mt-3 flex flex-col gap-2">
-          <button
-            type="button"
-            onClick={onLoadSamples}
-            disabled={isLoading || isExtracting}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-800 shadow-2xs transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {isLoading ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <Sparkles className="h-4 w-4 text-amber-500" aria-hidden="true" />
-            )}
-            <span>Cargar lote de ejemplo (3 contratos)</span>
-          </button>
-
-          {!isExtracting ? (
-            <button
-              type="button"
-              onClick={onRunExtraction}
-              disabled={contracts.length === 0 || isLoading}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-slate-900 bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-              <span>Extraer con IA — Capa 1 ({contracts.length})</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={onCancelExtraction}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-rose-600 bg-rose-600 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-rose-700"
-            >
-              <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-              <span>Cancelar extracción</span>
-            </button>
-          )}
-
-          {extractionProgressText && (
-            <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-medium text-slate-600">
-              {isExtracting && <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-slate-500" />}
-              <span>{extractionProgressText}</span>
+              <p className="mx-auto mt-3.5 max-w-xl text-sm leading-relaxed text-neutral-500">
+                Extrae seis rubros críticos y somételos a validación en código puro: cada dato exige
+                cita literal exacta, las ambigüedades de divisa o fecha se señalan y las
+                alucinaciones se bloquean antes de exportar a Excel.
+              </p>
             </div>
-          )}
-        </div>
-      </div>
 
-      {/* Loaded contracts list */}
-      <div className="rounded-xl border border-slate-200 bg-white shadow-xs">
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
-          <div className="flex items-center gap-2">
-            <FolderOpen className="h-4 w-4 text-slate-400" aria-hidden="true" />
-            <h3 className="text-xs font-semibold tracking-wide text-slate-700 uppercase">
-              Documentos en lote ({contracts.length})
-            </h3>
+            {/* Clean 1px Dropzone */}
+            <div
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+              onClick={() => !isLoading && inputRef.current?.click()}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if ((e.key === 'Enter' || e.key === ' ') && !isLoading) {
+                  e.preventDefault();
+                  inputRef.current?.click();
+                }
+              }}
+              className={`mt-8 flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed px-6 py-9 text-center transition-colors ${
+                isDragging
+                  ? 'border-neutral-950 bg-neutral-50'
+                  : 'border-neutral-300 bg-neutral-50/40 hover:border-neutral-400 hover:bg-neutral-50'
+              } ${isLoading ? 'pointer-events-none opacity-60' : ''}`}
+            >
+              <input
+                ref={inputRef}
+                type="file"
+                accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                multiple
+                onChange={handleFileChange}
+                className="hidden"
+              />
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-700">
+                <UploadCloud className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <p className="mt-3 text-sm font-medium text-neutral-900">
+                Arrastra tus contratos <span className="font-mono text-[13px]">.docx</span> aquí o
+                haz clic para seleccionar
+              </p>
+              <p className="mt-1 text-xs text-neutral-500">
+                Lectura local en navegador con huella{' '}
+                <span className="font-mono text-[11px] text-neutral-700">SHA-256</span> · Formato{' '}
+                <span className="font-mono text-[11px] text-neutral-700">.docx</span>
+              </p>
+            </div>
+
+            {/* Solid Black Primary Demo CTA */}
+            <div className="mt-5 flex justify-center">
+              <button
+                type="button"
+                onClick={onLoadSamples}
+                disabled={isLoading}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-neutral-950 px-5 py-2.5 text-xs font-medium text-white transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+              >
+                {isLoading ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <FileText className="h-3.5 w-3.5 text-neutral-300" aria-hidden="true" />
+                )}
+                <span>Probar con lote de ejemplo (3 contratos sintéticos)</span>
+              </button>
+            </div>
           </div>
-          {contracts.length > 0 && (
+
+          {/* 3-Step 1px Grid */}
+          <div className="grid grid-cols-1 divide-y divide-neutral-200 border-t border-neutral-200 bg-neutral-50/40 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+            <div className="p-5">
+              <p className="text-xs font-semibold text-neutral-900">
+                <span className="font-mono text-neutral-400">01 ·</span> Lectura local +{' '}
+                <span className="font-mono text-[11px]">SHA-256</span>
+              </p>
+              <p className="mt-1.5 text-xs leading-relaxed text-neutral-500">
+                Numeración exacta de párrafos y tablas sin guardar archivos en servidor.
+              </p>
+            </div>
+
+            <div className="p-5">
+              <p className="text-xs font-semibold text-neutral-900">
+                <span className="font-mono text-neutral-400">02 ·</span> Extracción (Capa 1)
+              </p>
+              <p className="mt-1.5 text-xs leading-relaxed text-neutral-500">
+                Seis rubros clave con cita literal y cifras de respaldo.
+              </p>
+            </div>
+
+            <div className="p-5">
+              <p className="text-xs font-semibold text-neutral-900">
+                <span className="font-mono text-neutral-400">03 ·</span> Control determinista (Capa 2)
+              </p>
+              <p className="mt-1.5 text-xs leading-relaxed text-neutral-500">
+                Bloqueo automático de desajustes y exportación auditable en{' '}
+                <span className="font-mono text-[11px] text-neutral-700">CSV</span> y{' '}
+                <span className="font-mono text-[11px] text-neutral-700">JSON</span>.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Discrete Governance Footer */}
+        <p className="mt-4 text-center text-[11px] text-neutral-400">
+          Modo Demo con contratos sintéticos. El despliegue en producción requiere proxy
+          institucional con Zero Data Retention.
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <section className="space-y-2.5">
+      <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 lg:flex-row lg:items-center lg:justify-between">
+        {/* Horizontal Contract Tabs */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {contracts.map((contract) => {
+            const isSelected = contract.id === selectedId && activeView === 'split';
+            const ext = extractions[contract.id];
+            return (
+              <div
+                key={contract.id}
+                className={`group inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs transition-colors ${
+                  isSelected
+                    ? 'border-neutral-950 bg-neutral-950 text-white'
+                    : 'border-neutral-200 bg-neutral-50 text-neutral-700 hover:border-neutral-300 hover:bg-neutral-100'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSelectContract(contract.id);
+                    onChangeView('split');
+                  }}
+                  className="inline-flex items-center gap-1.5 font-medium"
+                >
+                  <FileText
+                    className={`h-3.5 w-3.5 shrink-0 ${
+                      isSelected ? 'text-neutral-400' : 'text-neutral-400'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span className="max-w-[180px] truncate">{contract.fileName}</span>
+
+                  {ext?.status === 'processing' && (
+                    <Loader2 className="h-3 w-3 animate-spin text-amber-400" aria-hidden="true" />
+                  )}
+                  {ext?.status === 'queued' && (
+                    <Clock className="h-3 w-3 text-neutral-400" aria-hidden="true" />
+                  )}
+                  {ext?.status === 'done' && (
+                    <CheckCircle2
+                      className={`h-3 w-3 ${isSelected ? 'text-emerald-400' : 'text-emerald-600'}`}
+                      aria-hidden="true"
+                    />
+                  )}
+                  {ext?.status === 'error' && (
+                    <AlertCircle className="h-3 w-3 text-rose-500" aria-hidden="true" />
+                  )}
+                </button>
+
+                {ext?.status === 'error' && !isExtracting && (
+                  <button
+                    type="button"
+                    onClick={() => onRetryContract(contract.id)}
+                    title={`Reintentar ${contract.fileName}`}
+                    className="rounded px-1 py-0.5 text-[10px] font-semibold text-rose-600 hover:bg-rose-100"
+                  >
+                    <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                )}
+
+                {!isExtracting && (
+                  <button
+                    type="button"
+                    onClick={() => onRemoveContract(contract.id)}
+                    title={`Quitar ${contract.fileName}`}
+                    aria-label={`Quitar ${contract.fileName}`}
+                    className={`rounded p-0.5 transition-colors ${
+                      isSelected
+                        ? 'text-neutral-400 hover:bg-neutral-800 hover:text-white'
+                        : 'text-neutral-400 hover:bg-neutral-200 hover:text-neutral-700'
+                    }`}
+                  >
+                    <X className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            );
+          })}
+
+          {!isExtracting && (
             <button
               type="button"
               onClick={onClearAll}
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800"
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-[11px] font-medium text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-800"
             >
-              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <Trash2 className="h-3 w-3" aria-hidden="true" />
               <span>Limpiar</span>
             </button>
           )}
         </div>
 
-        {contracts.length === 0 ? (
-          <div className="px-5 py-8 text-center">
-            <p className="text-sm font-medium text-slate-600">Sin contratos cargados</p>
-            <p className="mt-1 text-xs text-slate-400">
-              Sube tus archivos .docx o carga el lote sintético para inspeccionar el texto extraído.
-            </p>
+        {/* View Switcher: Split-View vs Batch Matrix */}
+        {hasAuditResults && (
+          <div className="inline-flex shrink-0 items-center rounded-md border border-neutral-200 bg-neutral-100/80 p-0.5">
+            <button
+              type="button"
+              onClick={() => onChangeView('split')}
+              className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+                activeView === 'split'
+                  ? 'bg-white text-neutral-950'
+                  : 'text-neutral-600 hover:text-neutral-900'
+              }`}
+            >
+              <Columns2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Revisión Split-View</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeView('matrix')}
+              className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+                activeView === 'matrix'
+                  ? 'bg-white text-neutral-950'
+                  : 'text-neutral-600 hover:text-neutral-900'
+              }`}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Matriz del Lote</span>
+            </button>
           </div>
-        ) : (
-          <ul className="divide-y divide-slate-100">
-            {contracts.map((contract) => {
-              const isSelected = contract.id === selectedId;
-              const ext = extractions[contract.id];
-              return (
-                <li
-                  key={contract.id}
-                  className={`group flex items-start justify-between gap-2 px-4 py-3 transition-colors ${
-                    isSelected ? 'bg-slate-50' : 'hover:bg-slate-50/70'
-                  }`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => onSelectContract(contract.id)}
-                    className="flex min-w-0 flex-1 items-start gap-3 text-left"
-                  >
-                    <div
-                      className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${
-                        isSelected
-                          ? 'border-slate-900 bg-slate-900 text-white'
-                          : 'border-slate-200 bg-white text-slate-500'
-                      }`}
-                    >
-                      <FileText className="h-4 w-4" aria-hidden="true" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <p
-                          className={`truncate text-sm font-semibold ${
-                            isSelected ? 'text-slate-900' : 'text-slate-800'
-                          }`}
-                        >
-                          {contract.fileName}
-                        </p>
-                        {ext?.status === 'processing' && (
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 ring-1 ring-amber-200">
-                            <Loader2 className="h-2.5 w-2.5 animate-spin" />
-                            IA…
-                          </span>
-                        )}
-                        {ext?.status === 'queued' && (
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
-                            <Clock className="h-2.5 w-2.5" />
-                            Cola
-                          </span>
-                        )}
-                        {ext?.status === 'done' && (
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
-                            <CheckCircle2 className="h-2.5 w-2.5" />
-                            Extraído
-                          </span>
-                        )}
-                        {ext?.status === 'error' && (
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700 ring-1 ring-rose-200">
-                            <AlertCircle className="h-2.5 w-2.5" />
-                            Error
-                          </span>
-                        )}
-                      </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
-                        <span
-                          className={`inline-flex items-center rounded-md px-1.5 py-0.5 font-medium ${
-                            contract.source === 'sample'
-                              ? 'bg-sky-50 text-sky-700 ring-1 ring-sky-200/80'
-                              : 'bg-slate-100 text-slate-600'
-                          }`}
-                        >
-                          {contract.source === 'sample' ? 'Ejemplo' : 'Local'}
-                        </span>
-                        <span>{contract.paragraphs.length} párrafos</span>
-                        <span>·</span>
-                        <span>{formatBytes(contract.fileSize)}</span>
-                        {contract.tableRowCount > 0 && (
-                          <>
-                            <span>·</span>
-                            <span className="inline-flex items-center gap-1 text-slate-600">
-                              <Table2 className="h-3 w-3" aria-hidden="true" />
-                              {contract.tableRowCount} filas tabla
-                            </span>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  </button>
-
-                  <div className="mt-1 flex shrink-0 items-center gap-1">
-                    {ext?.status === 'error' && !isExtracting && (
-                      <button
-                        type="button"
-                        onClick={() => onRetryContract(contract.id)}
-                        title={`Reintentar ${contract.fileName}`}
-                        className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700 transition-colors hover:bg-rose-100"
-                      >
-                        <RefreshCw className="h-2.5 w-2.5" aria-hidden="true" />
-                        <span>Reintentar</span>
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => onRemoveContract(contract.id)}
-                      title={`Quitar ${contract.fileName}`}
-                      aria-label={`Quitar ${contract.fileName}`}
-                      className="rounded-md p-1 text-slate-400 opacity-70 transition-colors hover:bg-slate-200/70 hover:text-slate-700 group-hover:opacity-100"
-                    >
-                      <X className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
         )}
       </div>
+
+      {/* Inline sequential progress bar — visible only while extracting */}
+      {isExtracting && extractionProgressText && (
+        <div className="flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3.5 py-2 text-xs font-medium text-neutral-700">
+          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-neutral-700" aria-hidden="true" />
+          <span>{extractionProgressText}</span>
+        </div>
+      )}
     </section>
   );
 }

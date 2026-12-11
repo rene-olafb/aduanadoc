@@ -26,9 +26,15 @@ const MARK_STYLES: Record<AuditStatus, string> = {
 };
 
 const ROW_HIGHLIGHT_STYLES: Record<AuditStatus, string> = {
-  verde: 'border-emerald-300 bg-emerald-50/70 ring-2 ring-emerald-200/70',
-  ambar: 'border-amber-300 bg-amber-50/70 ring-2 ring-amber-200/70',
-  rojo: 'border-rose-300 bg-rose-50/70 ring-2 ring-rose-200/70',
+  verde: 'border-neutral-200 border-l-[3px] border-l-neutral-900 bg-emerald-50/55',
+  ambar: 'border-neutral-200 border-l-[3px] border-l-amber-600 bg-amber-50/55',
+  rojo: 'border-neutral-200 border-l-[3px] border-l-rose-600 bg-rose-50/55',
+};
+
+const ROW_FLASH_STYLES: Record<AuditStatus, string> = {
+  verde: 'bg-amber-100/75 ring-2 ring-neutral-900/15',
+  ambar: 'bg-amber-100/85 ring-2 ring-amber-500/25',
+  rojo: 'bg-rose-100/85 ring-2 ring-rose-500/25',
 };
 
 const ID_HIGHLIGHT_STYLES: Record<AuditStatus, string> = {
@@ -123,11 +129,13 @@ function renderWithMark(
 function ParagraphRow({
   paragraph,
   isHighlighted,
+  isFlashing,
   highlightedQuote,
   highlightedStatus,
 }: {
   paragraph: DocumentParagraph;
   isHighlighted: boolean;
+  isFlashing: boolean;
   highlightedQuote: string | null;
   highlightedStatus: AuditStatus;
 }) {
@@ -136,10 +144,12 @@ function ParagraphRow({
   return (
     <div
       id={`viewer-p-${paragraph.id}`}
-      className={`group flex gap-3.5 rounded-lg border px-3.5 py-2.5 transition-colors ${
+      className={`group flex gap-3.5 rounded-lg border px-3.5 py-2.5 transition-all duration-500 ${
         isHighlighted
-          ? ROW_HIGHLIGHT_STYLES[highlightedStatus]
-          : 'border-transparent hover:border-slate-200/80 hover:bg-slate-50/80'
+          ? `${ROW_HIGHLIGHT_STYLES[highlightedStatus]} ${
+              isFlashing ? ROW_FLASH_STYLES[highlightedStatus] : ''
+            }`
+          : 'border-transparent hover:border-neutral-200/80 hover:bg-neutral-50/80'
       }`}
     >
       <span
@@ -210,6 +220,7 @@ export function DocumentViewer({
   highlightNonce = 0,
 }: DocumentViewerProps) {
   const [query, setQuery] = useState('');
+  const [isFlashing, setIsFlashing] = useState(false);
 
   const highlightedSet = useMemo(
     () => new Set(highlightedParagraphIds),
@@ -220,19 +231,27 @@ export function DocumentViewer({
 
   useEffect(() => {
     setQuery('');
+    setIsFlashing(false);
   }, [contract?.id]);
 
   useEffect(() => {
     if (highlightedParagraphIds.length === 0) return;
     setQuery('');
+    setIsFlashing(true);
     const firstId = highlightedParagraphIds[0];
-    const timer = window.setTimeout(() => {
+    const scrollTimer = window.setTimeout(() => {
       const el = document.getElementById(`viewer-p-${firstId}`);
       if (el) {
         el.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
     }, 60);
-    return () => window.clearTimeout(timer);
+    const flashTimer = window.setTimeout(() => {
+      setIsFlashing(false);
+    }, 1500);
+    return () => {
+      window.clearTimeout(scrollTimer);
+      window.clearTimeout(flashTimer);
+    };
   }, [highlightedParagraphIds, highlightNonce, contract?.id]);
 
   const filteredParagraphs = useMemo(() => {
@@ -306,65 +325,57 @@ export function DocumentViewer({
   }
 
   return (
-    <section className="flex h-[calc(100vh-14.5rem)] min-h-[540px] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-      {/* Sticky Viewer Header */}
-      <div className="border-b border-slate-200 bg-white px-5 py-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <section className="flex h-[calc(100vh-11.5rem)] min-h-[560px] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs lg:sticky lg:top-20">
+      {/* Sticky Document Sheet Header */}
+      <div className="border-b border-slate-200 bg-slate-50/60 px-5 py-3.5">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="truncate text-base font-bold text-slate-900">{contract.fileName}</h2>
+              <h2 className="truncate text-sm font-bold text-slate-950">{contract.fileName}</h2>
               <span
-                className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                  contract.source === 'sample'
-                    ? 'bg-sky-50 text-sky-700 ring-1 ring-sky-200'
-                    : 'bg-slate-100 text-slate-700'
-                }`}
+                title={`Huella SHA-256: ${contract.sha256}`}
+                className="inline-flex shrink-0 items-center gap-1 rounded border border-neutral-200/80 bg-transparent px-1.5 py-0.5 font-mono text-[10px] font-normal text-neutral-400 transition-colors hover:text-neutral-600"
               >
-                {contract.source === 'sample' ? 'Contrato sintético' : 'Archivo local'}
-              </span>
-              <span
-                title={`SHA-256: ${contract.sha256}`}
-                className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[10px] font-medium text-slate-600"
-              >
-                <Fingerprint className="h-3 w-3 text-slate-400" aria-hidden="true" />
-                <span>SHA-256: {contract.sha256.slice(0, 12)}</span>
+                <Fingerprint className="h-2.5 w-2.5 text-neutral-400" aria-hidden="true" />
+                <span>{contract.sha256.slice(0, 12)}</span>
               </span>
             </div>
-            <p className="mt-1 text-xs text-slate-500">
-              {contract.paragraphs.length} párrafos numerados · {contract.wordCount} palabras
+            <p className="mt-0.5 text-[11px] text-slate-500">
+              Documento fuente · {contract.paragraphs.length} párrafos · {contract.wordCount} palabras
               {contract.tableRowCount > 0 ? ` · ${contract.tableRowCount} filas en tabla` : ''}
             </p>
           </div>
 
-          <div className="relative w-full sm:w-64">
+          <div className="relative w-full sm:w-52">
             <Search
-              className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+              className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
               aria-hidden="true"
             />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Filtrar párrafos o ID (ej. P04)..."
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pr-3 pl-8 text-xs text-slate-800 placeholder:text-slate-400 focus:border-slate-400 focus:bg-white focus:outline-none"
+              placeholder="Buscar en el contrato..."
+              className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pr-2.5 pl-8 text-xs text-slate-800 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none"
             />
           </div>
         </div>
       </div>
 
-      {/* Numbered Paragraphs List */}
-      <div className="viewer-scroll flex-1 overflow-y-auto px-3 py-3">
+      {/* Legal Document Paper Area */}
+      <div className="viewer-scroll flex-1 overflow-y-auto px-4 py-4 sm:px-5">
         {filteredParagraphs.length === 0 ? (
           <div className="py-12 text-center text-sm text-slate-500">
             Ningún párrafo coincide con "{query}".
           </div>
         ) : (
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             {filteredParagraphs.map((paragraph) => (
               <ParagraphRow
                 key={paragraph.id}
                 paragraph={paragraph}
                 isHighlighted={highlightedSet.has(paragraph.id)}
+                isFlashing={isFlashing}
                 highlightedQuote={highlightedQuote}
                 highlightedStatus={effectiveStatus}
               />

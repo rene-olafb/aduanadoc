@@ -40,10 +40,10 @@ const BADGE_TEXT: Record<AuditStatus, string> = {
 
 const FILTER_OPTIONS: { id: MatrixFilter; label: string }[] = [
   { id: 'all', label: 'Todos' },
-  { id: 'alerts', label: 'Solo alertas (Ámbar + Rojo)' },
-  { id: 'verde', label: 'Verdes' },
-  { id: 'ambar', label: 'Ámbar' },
-  { id: 'rojo', label: 'Rojo' },
+  { id: 'alerts', label: 'Solo alertas (Revisar + Bloqueado)' },
+  { id: 'verde', label: 'Verificados' },
+  { id: 'ambar', label: 'Revisar' },
+  { id: 'rojo', label: 'Bloqueados' },
 ];
 
 function matchesFilter(status: AuditStatus, filter: MatrixFilter): boolean {

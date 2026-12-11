@@ -414,10 +414,11 @@ export function auditRubro(
 
   const writtenAmounts = findWrittenOutAmountIndicators(clauseTextToInspect);
   if (writtenAmounts.length > 0) {
+    const cleanSnippet = writtenAmounts[0].replace(/^\(\s*|\s*\)$/g, '');
     findings.push({
       code: 'PREVALENCIA_EN_LETRA',
       severity: 'ambar',
-      message: `Verificar prevalencia en letra (${writtenAmounts[0]}). AduanaDoc no convierte letra a número.`,
+      message: `Verificar prevalencia en letra (${cleanSnippet}). AduanaDoc no convierte letra a número.`,
       evidence: writtenAmounts.join(' · '),
       resolvedByMxConvention: false,
     });
