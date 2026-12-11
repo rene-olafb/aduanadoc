@@ -175,56 +175,92 @@ export function ProductBriefView({ onGoToAudit }: ProductBriefViewProps) {
           </div>
         </div>
 
-        <div className="border-t border-neutral-200 bg-neutral-50 px-6 py-3 text-[11px] text-neutral-600">
-          <div className="flex items-start gap-2">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-neutral-700" aria-hidden="true" />
-            <span>
-              AduanaDoc comprueba que cada dato exista tal cual en el contrato; el criterio y la
-              calificación jurídica siempre quedan en manos del abogado.
-            </span>
+        <div className="border-t border-neutral-200 bg-neutral-50 px-6 py-4 text-xs text-neutral-600">
+          <div className="flex items-start gap-2.5">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-neutral-800" aria-hidden="true" />
+            <div className="space-y-1.5">
+              <p className="font-semibold text-neutral-900">
+                Aviso de privacidad y manejo de datos
+              </p>
+              <p className="leading-relaxed">
+                <strong>En este Modo Demo:</strong> tu archivo Word se lee localmente en tu
+                navegador y AduanaDoc no guarda copias ni historial al cerrar la pestaña. El texto
+                solo viaja cifrado (HTTPS) durante unos segundos para extraer los 6 rubros. Por
+                seguridad, usa únicamente contratos sintéticos o de prueba en esta versión.
+              </p>
+              <p className="leading-relaxed">
+                <strong>En Producción Empresarial:</strong> el sistema se conecta mediante proxy
+                institucional a un canal privado sin retención de datos (<em>Zero Data Retention</em>
+                ), donde ni AduanaDoc ni el proveedor de IA guardan o usan los contratos para
+                entrenar modelos, alineado con el secreto profesional y la LFPDPPP.
+              </p>
+              <p className="text-[11px] text-neutral-500">
+                AduanaDoc verifica correspondencia exacta entre cada dato y el contrato; la
+                calificación jurídica siempre permanece bajo control del abogado.
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Section 3: Scalability & Business Model */}
+      {/* Section 3: Scalability, Business Model & Financial Viability */}
       <section className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
         <div className="border-b border-neutral-200 px-6 py-4">
           <h2 className="text-sm font-semibold text-neutral-950">
-            3. Plan, escalabilidad y modelo de negocio
+            3. Viabilidad financiera, modelo de negocio y escalabilidad
           </h2>
+          <p className="mt-1 text-xs text-neutral-500">
+            Propuesta comercial referencial diseñada para ser sostenible desde los primeros
+            clientes.
+          </p>
         </div>
 
         <div className="grid grid-cols-1 divide-y divide-neutral-200 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
           <div className="p-6">
             <div className="flex items-center gap-2 text-xs font-semibold text-neutral-950">
               <Building2 className="h-4 w-4 text-neutral-600" aria-hidden="true" />
-              <span>Para quién está pensado</span>
+              <span>Por qué es viable desde el inicio</span>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-neutral-600">
-              Despachos corporativos (M&amp;A, Inmobiliario, Mercantil) y áreas legales internas en
-              México y Latinoamérica que revisan lotes de 10 a 200 borradores de Word antes de
-              firmar.
+              Revisar manualmente un lote de 20 contratos Word para vaciar fechas, montos y
+              penalidades a Excel toma entre 4 y 6 horas de un abogado asociado. AduanaDoc reduce
+              esa captura y cotejo a minutos con un costo de infraestructura muy bajo (sin bases de
+              datos pesadas y con verificación local a costo $0 de IA), logrando un margen bruto
+              superior al 85%.
+            </p>
+            <p className="mt-2.5 text-xs leading-relaxed text-neutral-600">
+              <strong>Punto de equilibrio temprano:</strong> con una meta realista de{' '}
+              <strong>10 suscripciones Individuales y 3 despachos en Plan Firma</strong> (~$12,370
+              MXN/mes), la plataforma cubre su operación tecnológica inicial (nube y APIs) y genera
+              flujo positivo para reinvertir en producto.
             </p>
           </div>
 
           <div className="p-6">
             <div className="flex items-center gap-2 text-xs font-semibold text-neutral-950">
               <Scale className="h-4 w-4 text-neutral-600" aria-hidden="true" />
-              <span>Modelo de suscripción (B2B)</span>
+              <span>Esquema comercial referencial (B2B / B2C)</span>
             </div>
-            <ul className="mt-2 space-y-2 text-xs text-neutral-600">
+            <ul className="mt-2.5 space-y-2.5 text-xs text-neutral-600">
               <li className="flex items-start gap-2">
                 <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-neutral-900" />
                 <span>
-                  <strong>Plan Despacho:</strong> suscripción mensual por equipo y volumen de
-                  contratos en entorno privado sin retención de datos.
+                  <strong>Plan Individual (~$490 MXN/mes):</strong> para abogados independientes y
+                  asociados; 1 usuario y hasta 40 contratos al mes sin retención de datos.
                 </span>
               </li>
               <li className="flex items-start gap-2">
                 <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-neutral-900" />
                 <span>
-                  <strong>Plan Corporativo:</strong> licencia anual con acceso institucional, reglas
-                  de revisión a medida e integración con sus sistemas internos.
+                  <strong>Plan Firma (~$2,490 MXN/mes):</strong> para despachos chicos y medianos;
+                  hasta 5 usuarios, 250 contratos al mes y plantillas por tipo de contrato.
+                </span>
+              </li>
+              <li className="flex items-start gap-2">
+                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-neutral-900" />
+                <span>
+                  <strong>Plan Corporativo (a medida):</strong> licencia anual con canal privado
+                  institucional, reglas personalizadas e integración con Word y SharePoint.
                 </span>
               </li>
             </ul>
