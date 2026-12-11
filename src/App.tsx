@@ -6,6 +6,7 @@ import { AuditedDetailPanel } from './components/AuditedDetailPanel';
 import { DocumentViewer } from './components/DocumentViewer';
 import { GovernanceBanner } from './components/GovernanceBanner';
 import { Header } from './components/Header';
+import { ProductBriefModal } from './components/ProductBriefModal';
 import { UploadPanel, type WorkspaceView } from './components/UploadPanel';
 import { auditContract, injectControlledHallucination } from './lib/aduana';
 import { loadSampleContracts, parseDocxFile } from './lib/docxParser';
@@ -24,6 +25,7 @@ interface HallucinationState {
 export function App() {
   const [contracts, setContracts] = useState<ParsedContract[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [isBriefOpen, setIsBriefOpen] = useState(false);
   const [activeView, setActiveView] = useState<WorkspaceView>('split');
   const [activeRubroKey, setActiveRubroKey] = useState<RubroKey | null>(null);
   const [extractions, setExtractions] = useState<Record<string, ContractExtractionState>>({});
@@ -436,11 +438,14 @@ export function App() {
         contractCount={contracts.length}
         isLoading={isLoading}
         isExtracting={isExtracting}
+        onOpenBrief={() => setIsBriefOpen(true)}
         onUploadFiles={handleUploadFiles}
         onLoadSamples={handleLoadSamples}
         onRunExtraction={handleRunExtraction}
         onCancelExtraction={handleCancelExtraction}
       />
+
+      <ProductBriefModal isOpen={isBriefOpen} onClose={() => setIsBriefOpen(false)} />
 
       <main className="mx-auto max-w-[1440px] space-y-4 px-4 py-5 sm:px-6 lg:px-8">
         {errorMessage && (

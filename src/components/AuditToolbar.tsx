@@ -70,6 +70,7 @@ export function AuditToolbar({
             role="switch"
             aria-checked={mxConvention}
             onClick={onToggleMxConvention}
+            title="Declara que el signo $ equivale a MXN y las fechas numéricas siguen el formato DD/MM/AAAA"
             className={`inline-flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
               mxConvention
                 ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
@@ -87,12 +88,13 @@ export function AuditToolbar({
                 }`}
               />
             </span>
-            <span>Convención MX</span>
+            <span>Convención MX ($=MXN, DD/MM)</span>
           </button>
 
           <button
             type="button"
             onClick={onToggleHallucination}
+            title="Inyecta un error controlado (15% → 35%) para comprobar cómo el sistema lo bloquea automáticamente"
             className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
               hallucinationActive
                 ? 'border-neutral-950 bg-neutral-950 text-white hover:bg-neutral-800'
@@ -117,19 +119,25 @@ export function AuditToolbar({
           <button
             type="button"
             onClick={onExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2.5 py-1.5 font-mono text-[11px] font-medium text-neutral-600 transition-colors hover:border-neutral-300 hover:bg-neutral-50 hover:text-neutral-900"
+            title="Descarga la matriz consolidada lista para abrir en Microsoft Excel (UTF-8 con BOM)"
+            className="inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-neutral-700 transition-colors hover:border-neutral-300 hover:bg-neutral-50 hover:text-neutral-950"
           >
-            <FileSpreadsheet className="h-3 w-3 text-neutral-400" aria-hidden="true" />
-            <span>CSV</span>
+            <FileSpreadsheet className="h-3 w-3 text-neutral-500" aria-hidden="true" />
+            <span>
+              Excel <span className="font-mono text-[10px] text-neutral-400">(.csv)</span>
+            </span>
           </button>
 
           <button
             type="button"
             onClick={onExportJson}
-            className="inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2.5 py-1.5 font-mono text-[11px] font-medium text-neutral-600 transition-colors hover:border-neutral-300 hover:bg-neutral-50 hover:text-neutral-900"
+            title="Descarga el registro auditable completo con hallazgos y huella SHA-256"
+            className="inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-neutral-700 transition-colors hover:border-neutral-300 hover:bg-neutral-50 hover:text-neutral-950"
           >
-            <FileJson className="h-3 w-3 text-neutral-400" aria-hidden="true" />
-            <span>JSON</span>
+            <FileJson className="h-3 w-3 text-neutral-500" aria-hidden="true" />
+            <span>
+              Bitácora <span className="font-mono text-[10px] text-neutral-400">(.json)</span>
+            </span>
           </button>
         </div>
       </div>

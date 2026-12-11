@@ -2,6 +2,7 @@ import { useRef, type ChangeEvent } from 'react';
 import {
   FileCheck2,
   FileText,
+  Info,
   Loader2,
   Play,
   Square,
@@ -12,6 +13,7 @@ interface HeaderProps {
   contractCount: number;
   isLoading: boolean;
   isExtracting: boolean;
+  onOpenBrief: () => void;
   onUploadFiles: (files: FileList | File[]) => void;
   onLoadSamples: () => void;
   onRunExtraction: () => void;
@@ -26,6 +28,7 @@ export function Header({
   contractCount,
   isLoading,
   isExtracting,
+  onOpenBrief,
   onUploadFiles,
   onLoadSamples,
   onRunExtraction,
@@ -57,13 +60,32 @@ export function Header({
           </span>
         </div>
 
-        {/* Right slot: discrete monospace tag when empty, primary actions when loaded */}
+        {/* Right slot: discrete brief + demo tag when empty, brief + primary actions when loaded */}
         {contractCount === 0 ? (
-          <span className="font-mono text-[11px] tracking-wider text-neutral-400 uppercase">
-            ENTORNO DEMO · SIN PERSISTENCIA
-          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={onOpenBrief}
+              className="inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-600 transition-colors hover:border-neutral-300 hover:bg-neutral-50 hover:text-neutral-950"
+            >
+              <Info className="h-3.5 w-3.5 text-neutral-400" aria-hidden="true" />
+              <span>¿Por qué no ChatGPT? · Ficha técnica</span>
+            </button>
+            <span className="hidden font-mono text-[11px] tracking-wider text-neutral-400 uppercase md:inline-block">
+              ENTORNO DEMO · SIN PERSISTENCIA
+            </span>
+          </div>
         ) : (
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onOpenBrief}
+              title="Comparativa frente a ChatGPT, ficha técnica y modelo de negocio"
+              className="inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2.5 py-1.5 text-xs font-medium text-neutral-600 transition-colors hover:border-neutral-300 hover:bg-neutral-50 hover:text-neutral-950"
+            >
+              <Info className="h-3.5 w-3.5 text-neutral-400" aria-hidden="true" />
+              <span className="hidden sm:inline">Ficha técnica</span>
+            </button>
             <input
               ref={fileInputRef}
               type="file"
