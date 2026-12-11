@@ -1,20 +1,38 @@
-import { ArrowLeft, Building2, Check, Cpu, Scale, ShieldCheck } from 'lucide-react';
+import {
+  ArrowLeft,
+  Briefcase,
+  Building2,
+  Check,
+  Cpu,
+  Scale,
+  ShieldCheck,
+  UserCheck,
+} from 'lucide-react';
 
 interface ProductBriefViewProps {
   onGoToAudit: () => void;
 }
 
+const QUICK_LINKS = [
+  { href: '#que-resolvemos', label: '¿Qué resolvemos?' },
+  { href: '#clientes', label: '¿Quiénes son nuestros clientes?' },
+  { href: '#otras-ias', label: '¿Por qué no otras IAs?' },
+  { href: '#privacidad', label: '¿Cómo protegemos tus datos?' },
+  { href: '#viabilidad', label: '¿Cómo es viable el negocio?' },
+];
+
 /**
- * Full-page dedicated tab written in clear, simple Spanish:
- * 0) Qué resuelve, cómo lo resuelve y cómo funciona
- * 1) ¿Por qué AduanaDoc y no ChatGPT, Claude o Gemini?
- * 2) Ficha técnica y privacidad
- * 3) Plan, escalabilidad y modelo de negocio
+ * Reader-facing Q&A product brief:
+ * 1) ¿Qué resolvemos?
+ * 2) ¿Quiénes son nuestros clientes potenciales?
+ * 3) ¿Por qué no confiar a ciegas en otras IAs (ChatGPT, Claude o Gemini)?
+ * 4) ¿Cómo protegemos tus datos y garantizamos exactitud?
+ * 5) ¿Cómo es viable el negocio y cómo escala?
  */
 export function ProductBriefView({ onGoToAudit }: ProductBriefViewProps) {
   return (
     <div className="mx-auto max-w-4xl space-y-6 py-4 sm:py-6">
-      {/* Intro Header + Qué resuelve / Cómo lo resuelve / Cómo funciona */}
+      {/* Top Header + Quick-Jump Index */}
       <section className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
         <div className="flex flex-col gap-4 border-b border-neutral-200 px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <div>
@@ -22,7 +40,7 @@ export function ProductBriefView({ onGoToAudit }: ProductBriefViewProps) {
               ADUANADOC · FICHA TÉCNICA Y NEGOCIO
             </p>
             <h1 className="mt-1 text-2xl font-semibold tracking-tight text-neutral-950">
-              Qué es AduanaDoc y por qué existe
+              Todo lo que necesitas saber sobre AduanaDoc
             </h1>
           </div>
 
@@ -36,41 +54,119 @@ export function ProductBriefView({ onGoToAudit }: ProductBriefViewProps) {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 divide-y divide-neutral-200 bg-neutral-50/40 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <nav
+          aria-label="Preguntas clave"
+          className="flex flex-wrap items-center gap-1.5 bg-neutral-50/70 px-6 py-3 sm:px-8"
+        >
+          {QUICK_LINKS.map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              className="rounded-full border border-neutral-200 bg-white px-3 py-1 text-[11px] font-medium text-neutral-700 transition-colors hover:border-neutral-300 hover:bg-neutral-100 hover:text-neutral-950"
+            >
+              {item.label}
+            </a>
+          ))}
+        </nav>
+      </section>
+
+      {/* Q1: ¿Qué resolvemos? */}
+      <section
+        id="que-resolvemos"
+        className="scroll-mt-20 overflow-hidden rounded-xl border border-neutral-200 bg-white"
+      >
+        <div className="border-b border-neutral-200 px-6 py-4">
+          <h2 className="text-sm font-semibold text-neutral-950">
+            1. ¿Qué resolvemos?
+          </h2>
+          <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
+            Revisar decenas de borradores de Word antes de firmar toma horas, y usar chats de IA
+            trae un riesgo grave: si la IA altera un monto, un porcentaje o una fecha, el abogado
+            tiene que releer todo el contrato para descubrirlo.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 divide-y divide-neutral-200 bg-neutral-50/40 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
           <div className="p-6">
-            <p className="text-xs font-semibold text-neutral-950">Qué resuelve</p>
+            <p className="text-xs font-semibold text-neutral-950">Cómo lo resolvemos</p>
             <p className="mt-2 text-xs leading-relaxed text-neutral-600">
-              Revisar decenas de contratos de Word antes de firmar toma horas, y usar chats de IA
-              trae un riesgo grave: si la IA altera un monto, un porcentaje o una fecha, el abogado
-              tiene que releer todo para descubrirlo.
+              Dividimos el trabajo en dos pasos: primero la IA extrae los 6 puntos clave y después
+              un verificador automático <strong>sin IA</strong> comprueba palabra por palabra que
+              cada cifra y cita exista en el contrato original. Si algo no coincide, lo bloquea.
             </p>
           </div>
 
           <div className="p-6">
-            <p className="text-xs font-semibold text-neutral-950">Cómo lo resuelve</p>
+            <p className="text-xs font-semibold text-neutral-950">Cómo funciona en 3 pasos</p>
             <p className="mt-2 text-xs leading-relaxed text-neutral-600">
-              Divide el trabajo en dos pasos: primero la IA extrae los datos clave y luego un
-              sistema automático <strong>sin IA</strong> comprueba palabra por palabra que cada
-              cifra y cita exista en el contrato original. Si algo no coincide, lo bloquea.
-            </p>
-          </div>
-
-          <div className="p-6">
-            <p className="text-xs font-semibold text-neutral-950">Cómo funciona</p>
-            <p className="mt-2 text-xs leading-relaxed text-neutral-600">
-              Subes tus borradores de Word (<span className="font-mono text-[11px]">.docx</span>),
-              se numeran sus párrafos y tablas, se extraen los 6 puntos clave con alertas de moneda
-              o fecha, y descargas una tabla lista para Excel con respaldo directo al documento.
+              Subes tus contratos de Word (<span className="font-mono text-[11px]">.docx</span>),
+              el sistema numera sus párrafos y tablas, extrae partes, vigencia, montos, penalidades
+              y confidencialidad con alertas de moneda o fecha, y te entrega una tabla lista para
+              Excel con salto directo al documento.
             </p>
           </div>
         </div>
       </section>
 
-      {/* Section 1: Why AduanaDoc vs ChatGPT, Claude, Gemini */}
-      <section className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
+      {/* Q2: ¿Quiénes son nuestros clientes potenciales? */}
+      <section
+        id="clientes"
+        className="scroll-mt-20 overflow-hidden rounded-xl border border-neutral-200 bg-white"
+      >
         <div className="border-b border-neutral-200 px-6 py-4">
           <h2 className="text-sm font-semibold text-neutral-950">
-            1. ¿Por qué AduanaDoc y no ChatGPT, Claude o Gemini?
+            2. ¿Quiénes son nuestros clientes potenciales?
+          </h2>
+          <p className="mt-1 text-xs text-neutral-500">
+            Profesionales y equipos legales en México y Latinoamérica que negocian y revisan
+            contratos en Word antes de firma.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 divide-y divide-neutral-200 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <div className="p-6">
+            <div className="flex items-center gap-2 text-xs font-semibold text-neutral-950">
+              <UserCheck className="h-4 w-4 text-neutral-600" aria-hidden="true" />
+              <span>Abogados independientes</span>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-neutral-600">
+              Asociados y consultores que revisan contratos frecuentes de servicios, arrendamiento o
+              confidencialidad y necesitan entregar resúmenes verificados sin perder horas.
+            </p>
+          </div>
+
+          <div className="p-6">
+            <div className="flex items-center gap-2 text-xs font-semibold text-neutral-950">
+              <Briefcase className="h-4 w-4 text-neutral-600" aria-hidden="true" />
+              <span>Despachos corporativos</span>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-neutral-600">
+              Firmas chicas y medianas (Mercantil, Inmobiliario, M&amp;A) que auditan lotes de 10 a
+              50 borradores pre-firma y necesitan consolidar cifras en Excel sin margen de error.
+            </p>
+          </div>
+
+          <div className="p-6">
+            <div className="flex items-center gap-2 text-xs font-semibold text-neutral-950">
+              <Building2 className="h-4 w-4 text-neutral-600" aria-hidden="true" />
+              <span>Áreas legales internas</span>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-neutral-600">
+              Equipos <em>in-house</em> que reciben contratos de proveedores y clientes cada semana
+              y requieren control documental y respaldo auditable antes de autorizar firmas.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Q3: ¿Por qué no confiar a ciegas en otras IAs? */}
+      <section
+        id="otras-ias"
+        className="scroll-mt-20 overflow-hidden rounded-xl border border-neutral-200 bg-white"
+      >
+        <div className="border-b border-neutral-200 px-6 py-4">
+          <h2 className="text-sm font-semibold text-neutral-950">
+            3. ¿Por qué no confiar a ciegas en otras IAs (ChatGPT, Claude o Gemini)?
           </h2>
           <p className="mt-1 text-xs leading-relaxed text-neutral-500">
             Un chat de IA te da un resumen bonito, pero no te garantiza que las cifras coincidan con
@@ -130,14 +226,17 @@ export function ProductBriefView({ onGoToAudit }: ProductBriefViewProps) {
         </div>
       </section>
 
-      {/* Section 2: Technical Spec & Privacy in plain language */}
-      <section className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
+      {/* Q4: ¿Cómo protegemos tus datos? */}
+      <section
+        id="privacidad"
+        className="scroll-mt-20 overflow-hidden rounded-xl border border-neutral-200 bg-white"
+      >
         <div className="border-b border-neutral-200 px-6 py-4">
           <h2 className="text-sm font-semibold text-neutral-950">
-            2. Ficha técnica y privacidad
+            4. ¿Cómo protegemos tus datos y garantizamos exactitud?
           </h2>
           <p className="mt-1 text-xs text-neutral-500">
-            Cómo protege la exactitud de cada dato y la confidencialidad de tus documentos.
+            Ficha técnica en lenguaje claro y aviso de privacidad sobre qué ocurre con tus archivos.
           </p>
         </div>
 
@@ -153,16 +252,8 @@ export function ProductBriefView({ onGoToAudit }: ProductBriefViewProps) {
             <span className="font-semibold text-neutral-900">Solo borradores Word</span>
             <span className="text-neutral-600 sm:col-span-2">
               Funciona con archivos <span className="font-mono">.docx</span> (etapa previa a la
-              firma, cuando aún se negocia en Word). Así evita errores de lectura de PDFs escaneados
-              y conserva intactas las tablas.
-            </span>
-          </div>
-          <div className="grid grid-cols-1 gap-1 px-6 py-3.5 sm:grid-cols-3">
-            <span className="font-semibold text-neutral-900">Privacidad y confidencialidad</span>
-            <span className="text-neutral-600 sm:col-span-2">
-              Tus contratos se leen al momento en tu navegador y{' '}
-              <strong>no se guardan en ninguna base de datos</strong>. En despliegues empresariales
-              opera por un canal privado sin retención de datos (<em>Zero Data Retention</em>).
+              firma, cuando aún se negocia en Word). Evita errores de lectura de PDFs escaneados y
+              conserva intactas las tablas.
             </span>
           </div>
           <div className="grid grid-cols-1 gap-1 px-6 py-3.5 sm:grid-cols-3">
@@ -184,9 +275,10 @@ export function ProductBriefView({ onGoToAudit }: ProductBriefViewProps) {
               </p>
               <p className="leading-relaxed">
                 <strong>En este Modo Demo:</strong> tu archivo Word se lee localmente en tu
-                navegador y AduanaDoc no guarda copias ni historial al cerrar la pestaña. El texto
-                solo viaja cifrado (HTTPS) durante unos segundos para extraer los 6 rubros. Por
-                seguridad, usa únicamente contratos sintéticos o de prueba en esta versión.
+                navegador y AduanaDoc <strong>no tiene base de datos</strong> ni guarda copias o
+                historial al cerrar la pestaña. El texto solo viaja cifrado (HTTPS) durante unos
+                segundos para extraer los 6 rubros. Por seguridad, usa únicamente contratos
+                sintéticos o de prueba en esta versión.
               </p>
               <p className="leading-relaxed">
                 <strong>En Producción Empresarial:</strong> el sistema se conecta mediante proxy
@@ -195,7 +287,7 @@ export function ProductBriefView({ onGoToAudit }: ProductBriefViewProps) {
                 entrenar modelos, alineado con el secreto profesional y la LFPDPPP.
               </p>
               <p className="text-[11px] text-neutral-500">
-                AduanaDoc verifica correspondencia exacta entre cada dato y el contrato; la
+                AduanaDoc comprueba correspondencia exacta entre cada dato y el contrato; la
                 calificación jurídica siempre permanece bajo control del abogado.
               </p>
             </div>
@@ -203,14 +295,17 @@ export function ProductBriefView({ onGoToAudit }: ProductBriefViewProps) {
         </div>
       </section>
 
-      {/* Section 3: Scalability, Business Model & Financial Viability */}
-      <section className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
+      {/* Q5: ¿Cómo es viable el negocio y cómo escala? */}
+      <section
+        id="viabilidad"
+        className="scroll-mt-20 overflow-hidden rounded-xl border border-neutral-200 bg-white"
+      >
         <div className="border-b border-neutral-200 px-6 py-4">
           <h2 className="text-sm font-semibold text-neutral-950">
-            3. Viabilidad financiera, modelo de negocio y escalabilidad
+            5. ¿Cómo es viable el negocio y cómo escala?
           </h2>
           <p className="mt-1 text-xs text-neutral-500">
-            Propuesta comercial referencial diseñada para ser sostenible desde los primeros
+            Propuesta financiera referencial diseñada para ser sostenible desde los primeros
             clientes.
           </p>
         </div>
@@ -219,17 +314,17 @@ export function ProductBriefView({ onGoToAudit }: ProductBriefViewProps) {
           <div className="p-6">
             <div className="flex items-center gap-2 text-xs font-semibold text-neutral-950">
               <Building2 className="h-4 w-4 text-neutral-600" aria-hidden="true" />
-              <span>Por qué es viable desde el inicio</span>
+              <span>Viabilidad desde etapa temprana</span>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-neutral-600">
               Revisar manualmente un lote de 20 contratos Word para vaciar fechas, montos y
               penalidades a Excel toma entre 4 y 6 horas de un abogado asociado. AduanaDoc reduce
-              esa captura y cotejo a minutos con un costo de infraestructura muy bajo (sin bases de
-              datos pesadas y con verificación local a costo $0 de IA), logrando un margen bruto
-              superior al 85%.
+              esa captura y cotejo a minutos con un costo operativo muy bajo (sin bases de datos
+              pesadas y con verificación local a costo $0 de IA), logrando un margen bruto superior
+              al 85%.
             </p>
             <p className="mt-2.5 text-xs leading-relaxed text-neutral-600">
-              <strong>Punto de equilibrio temprano:</strong> con una meta realista de{' '}
+              <strong>Punto de equilibrio realista:</strong> con{' '}
               <strong>10 suscripciones Individuales y 3 despachos en Plan Firma</strong> (~$12,370
               MXN/mes), la plataforma cubre su operación tecnológica inicial (nube y APIs) y genera
               flujo positivo para reinvertir en producto.
@@ -239,7 +334,7 @@ export function ProductBriefView({ onGoToAudit }: ProductBriefViewProps) {
           <div className="p-6">
             <div className="flex items-center gap-2 text-xs font-semibold text-neutral-950">
               <Scale className="h-4 w-4 text-neutral-600" aria-hidden="true" />
-              <span>Esquema comercial referencial (B2B / B2C)</span>
+              <span>Esquema comercial referencial</span>
             </div>
             <ul className="mt-2.5 space-y-2.5 text-xs text-neutral-600">
               <li className="flex items-start gap-2">
@@ -270,7 +365,7 @@ export function ProductBriefView({ onGoToAudit }: ProductBriefViewProps) {
         <div className="border-t border-neutral-200 bg-neutral-50/70 p-6">
           <div className="flex items-center gap-2 text-xs font-semibold text-neutral-950">
             <Cpu className="h-4 w-4 text-neutral-600" aria-hidden="true" />
-            <span>Cómo crece el producto</span>
+            <span>Cómo escala el producto</span>
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
             El mismo motor de verificación se extiende fácilmente a plantillas por tipo de contrato
