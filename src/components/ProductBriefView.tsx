@@ -3,9 +3,9 @@ import {
   Briefcase,
   Building2,
   Check,
-  Cpu,
   Scale,
   ShieldCheck,
+  TrendingUp,
   UserCheck,
 } from 'lucide-react';
 
@@ -42,6 +42,10 @@ export function ProductBriefView({ onGoToAudit }: ProductBriefViewProps) {
             <h1 className="mt-1 text-2xl font-semibold tracking-tight text-neutral-950">
               Todo lo que necesitas saber sobre AduanaDoc
             </h1>
+            <p className="mt-1.5 text-sm text-neutral-500">
+              Nuestra filosofía es clara: dar certeza y seguridad documental a nuestros clientes
+              antes de cada firma.
+            </p>
           </div>
 
           <button
@@ -168,10 +172,12 @@ export function ProductBriefView({ onGoToAudit }: ProductBriefViewProps) {
           <h2 className="text-sm font-semibold text-neutral-950">
             3. ¿Por qué no confiar a ciegas en otras IAs (ChatGPT, Claude o Gemini)?
           </h2>
-          <p className="mt-1 text-xs leading-relaxed text-neutral-500">
-            Un chat de IA te da un resumen bonito, pero no te garantiza que las cifras coincidan con
-            el documento. AduanaDoc comprueba cada dato contra el contrato original antes de pasarlo
-            a tu Excel.
+          <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
+            Cuanto más avanzado es un modelo de IA, más convincente suena — incluso cuando se
+            equivoca. Auditar una respuesta que parece impecable obliga a releer todo el contrato,
+            porque un solo dígito o fecha alterada pasa desapercibido. AduanaDoc da certeza
+            comprobando automáticamente cada dato contra el documento original antes de pasarlo a tu
+            Excel.
           </p>
         </div>
 
@@ -235,9 +241,6 @@ export function ProductBriefView({ onGoToAudit }: ProductBriefViewProps) {
           <h2 className="text-sm font-semibold text-neutral-950">
             4. ¿Cómo protegemos tus datos y garantizamos exactitud?
           </h2>
-          <p className="mt-1 text-xs text-neutral-500">
-            Ficha técnica en lenguaje claro y aviso de privacidad sobre qué ocurre con tus archivos.
-          </p>
         </div>
 
         <div className="divide-y divide-neutral-200 text-xs">
@@ -281,10 +284,14 @@ export function ProductBriefView({ onGoToAudit }: ProductBriefViewProps) {
                 sintéticos o de prueba en esta versión.
               </p>
               <p className="leading-relaxed">
-                <strong>En Producción Empresarial:</strong> el sistema se conecta mediante proxy
-                institucional a un canal privado sin retención de datos (<em>Zero Data Retention</em>
-                ), donde ni AduanaDoc ni el proveedor de IA guardan o usan los contratos para
-                entrenar modelos, alineado con el secreto profesional y la LFPDPPP.
+                <strong>En Producción Empresarial:</strong> el sistema se conecta a través de una{' '}
+                <strong>
+                  puerta de enlace privada controlada por el propio despacho (proxy institucional)
+                </strong>{' '}
+                hacia un canal sin retención de datos (<em>Zero Data Retention</em>). Así el
+                despacho mantiene control total sobre su información, y ni AduanaDoc ni el proveedor
+                de IA guardan ni usan los contratos para entrenar modelos, cumpliendo con el secreto
+                profesional y la LFPDPPP.
               </p>
               <p className="text-[11px] text-neutral-500">
                 AduanaDoc comprueba correspondencia exacta entre cada dato y el contrato; la
@@ -364,8 +371,8 @@ export function ProductBriefView({ onGoToAudit }: ProductBriefViewProps) {
 
         <div className="border-t border-neutral-200 bg-neutral-50/70 p-6">
           <div className="flex items-center gap-2 text-xs font-semibold text-neutral-950">
-            <Cpu className="h-4 w-4 text-neutral-600" aria-hidden="true" />
-            <span>Cómo escala el producto</span>
+            <TrendingUp className="h-4 w-4 text-neutral-600" aria-hidden="true" />
+            <span>¿Cómo crece y escala AduanaDoc?</span>
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
             El mismo motor de verificación se extiende fácilmente a plantillas por tipo de contrato
