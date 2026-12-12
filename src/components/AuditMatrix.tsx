@@ -4,7 +4,9 @@ import {
   CheckCircle2,
   FileJson,
   FileSpreadsheet,
+  FileText,
   Filter,
+  Loader2,
   ShieldBan,
 } from 'lucide-react';
 import type { AuditedContract, AuditStatus } from '../types/audit';
@@ -15,6 +17,7 @@ type MatrixFilter = 'all' | 'alerts' | AuditStatus;
 interface AuditMatrixProps {
   auditedContracts: AuditedContract[];
   selectedContractId: string | null;
+  isExportingExcel: boolean;
   onSelectCell: (
     contractId: string,
     rubroKey: RubroKey,
@@ -22,6 +25,7 @@ interface AuditMatrixProps {
     quote: string,
     status: AuditStatus
   ) => void;
+  onExportExcel: () => void;
   onExportCsv: () => void;
   onExportJson: () => void;
 }
@@ -69,7 +73,9 @@ function StatusIcon({ status }: { status: AuditStatus }) {
 export function AuditMatrix({
   auditedContracts,
   selectedContractId,
+  isExportingExcel,
   onSelectCell,
+  onExportExcel,
   onExportCsv,
   onExportJson,
 }: AuditMatrixProps) {
@@ -93,11 +99,24 @@ export function AuditMatrix({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={onExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-900 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-slate-800"
+            onClick={onExportExcel}
+            disabled={isExportingExcel}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-900 bg-neutral-950 px-3 py-1.5 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
-            <span>Exportar matriz (.csv)</span>
+            {isExportingExcel ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-neutral-300" aria-hidden="true" />
+            ) : (
+              <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+            )}
+            <span>Exportar Excel (.xlsx)</span>
+          </button>
+          <button
+            type="button"
+            onClick={onExportCsv}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50"
+          >
+            <FileText className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+            <span>CSV</span>
           </button>
           <button
             type="button"
@@ -105,7 +124,7 @@ export function AuditMatrix({
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50"
           >
             <FileJson className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-            <span>Bitácora auditable (.json)</span>
+            <span>Bitácora (.json)</span>
           </button>
         </div>
       </div>

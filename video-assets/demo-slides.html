@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AduanaDoc — Video Slides (1920×1080)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg: #FAFAFA;
+      --surface: #FFFFFF;
+      --border: #E5E7EB;
+      --border-strong: #D1D5DB;
+      --ink: #0A0A0A;
+      --muted: #525252;
+      --subtle: #737373;
+      --emerald: #059669;
+      --emerald-bg: #ECFDF5;
+      --emerald-border: #A7F3D0;
+      --amber: #D97706;
+      --amber-bg: #FFFBEB;
+      --amber-border: #FDE68A;
+      --red: #DC2626;
+      --red-bg: #FEF2F2;
+      --red-border: #FECACA;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      user-select: none;
+    }
+
+    /* Ultra-subtle Vercel architectural grid */
+    .canvas {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      background-image:
+        linear-gradient(to right, rgba(10, 10, 10, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(10, 10, 10, 0.03) 1px, transparent 1px);
+      background-size: 64px 64px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* Top hairline brand bar */
+    .topbar {
+      height: 72px;
+      padding: 0 72px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 10;
+    }
+
+    .brand-mini {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      background: var(--ink);
+      color: #FFFFFF;
+      display: grid;
+      place-items: center;
+    }
+
+    .brand-name {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .topbar-meta {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: var(--subtle);
+      text-transform: uppercase;
+    }
+
+    /* Slide stage */
+    .stage {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 0 72px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0 72px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    .slide.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Cascading reveal animations */
+    .slide .reveal {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+
+    .slide.active .reveal {
+      animation: fadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .slide.active .d1 { animation-delay: 0.08s; }
+    .slide.active .d2 { animation-delay: 0.20s; }
+    .slide.active .d3 { animation-delay: 0.34s; }
+    .slide.active .d4 { animation-delay: 0.48s; }
+    .slide.active .d5 { animation-delay: 0.62s; }
+    .slide.active .d6 { animation-delay: 0.76s; }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Typography */
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--subtle);
+      margin-bottom: 20px;
+    }
+
+    .kicker-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--ink);
+    }
+
+    .title {
+      font-size: clamp(40px, 3.6vw, 64px);
+      font-weight: 600;
+      line-height: 1.08;
+      letter-spacing: -0.035em;
+      color: var(--ink);
+      max-width: 1120px;
+    }
+
+    .subtitle {
+      margin-top: 22px;
+      font-size: clamp(19px, 1.4vw, 24px);
+      font-weight: 400;
+      line-height: 1.5;
+      color: var(--muted);
+      max-width: 960px;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    /* Diagrams */
+    .diagram-row {
+      margin-top: 56px;
+      display: grid;
+      grid-template-columns: 1fr 96px 1fr 96px 1fr;
+      align-items: center;
+      width: 100%;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 32px 30px;
+      min-height: 214px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .card-featured {
+      border: 2px solid var(--ink);
+      background: var(--surface);
+    }
+
+    .card-alert {
+      border: 1px solid var(--red-border);
+      background: var(--red-bg);
+    }
+
+    .card-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .card-title {
+      margin-top: 14px;
+      font-size: 23px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      color: var(--ink);
+    }
+
+    .card-desc {
+      margin-top: 10px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    .card-alert .card-eyebrow {
+      color: var(--red);
+    }
+
+    .card-alert .card-title {
+      color: #7F1D1D;
+    }
+
+    .card-alert .card-desc {
+      color: #991B1B;
+    }
+
+    .tag-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 18px;
+      width: fit-content;
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--ink);
+    }
+
+    .tag-chip-dark {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #FFFFFF;
+    }
+
+    .tag-chip-red {
+      background: #FFFFFF;
+      border-color: var(--red-border);
+      color: var(--red);
+    }
+
+    /* Code pills inside Capa 2 */
+    .fn-grid {
+      margin-top: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .fn-pill {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    /* Stacked status pills in Slide 2 Node 3 */
+    .status-stack {
+      margin-top: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .status-pill-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+    }
+
+    .status-code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      opacity: 0.85;
+    }
+
+    .pill-green {
+      background: var(--emerald-bg);
+      border-color: var(--emerald-border);
+      color: #065F46;
+    }
+    .pill-green .status-dot { background: var(--emerald); }
+
+    .pill-amber {
+      background: var(--amber-bg);
+      border-color: var(--amber-border);
+      color: #92400E;
+    }
+    .pill-amber .status-dot { background: var(--amber); }
+
+    .pill-red {
+      background: var(--red-bg);
+      border-color: var(--red-border);
+      color: #991B1B;
+    }
+    .pill-red .status-dot { background: var(--red); }
+
+    /* Animated SVG Connector */
+    .connector {
+      width: 96px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .flow-line {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 1.2s linear infinite;
+    }
+
+    .flow-pulse {
+      animation: pulseTravel 2s ease-in-out infinite;
+    }
+
+    @keyframes dashFlow {
+      to {
+        stroke-dashoffset: -24;
+      }
+    }
+
+    @keyframes pulseTravel {
+      0%   { cx: 8; opacity: 0; }
+      15%  { opacity: 1; }
+      85%  { opacity: 1; }
+      100% { cx: 82; opacity: 0; }
+    }
+
+    /* Slide 3 — Closing centered layout */
+    .slide-center {
+      align-items: center;
+      text-align: center;
+    }
+
+    .hero-logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .hero-mark {
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      background: var(--ink);
+      color: #FFFFFF;
+      display: grid;
+      place-items: center;
+    }
+
+    .hero-wordmark {
+      font-size: 40px;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      color: var(--ink);
+    }
+
+    .slide-center .title {
+      max-width: 960px;
+    }
+
+    .pillars {
+      margin-top: 56px;
+      width: 100%;
+      max-width: 1240px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      overflow: hidden;
+    }
+
+    .pillar {
+      padding: 28px 24px;
+      text-align: left;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .pillar:last-child {
+      border-right: none;
+    }
+
+    .pillar-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--subtle);
+    }
+
+    .pillar-label {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--ink);
+    }
+
+    .pillar-sub {
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .closing-note {
+      margin-top: 36px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--subtle);
+      letter-spacing: 0.02em;
+    }
+
+    /* Bottom minimalist progress bar */
+    .footer-bar {
+      height: 68px;
+      padding: 0 72px;
+      border-top: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 10;
+    }
+
+    .steps {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+    }
+
+    .step-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      color: #A3A3A3;
+      padding: 8px 0;
+      position: relative;
+      transition: color 0.2s ease;
+    }
+
+    .step-btn:hover {
+      color: var(--muted);
+    }
+
+    .step-btn.active {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .step-btn.active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -17px;
+      height: 2px;
+      background: var(--ink);
+    }
+
+    .step-sep {
+      color: #D4D4D4;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .nav-hint {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #A3A3A3;
+      letter-spacing: 0.05em;
+    }
+  </style>
+</head>
+<body>
+  <div class="canvas">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand-mini">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <path d="m9 15 2 2 4-4"/>
+          </svg>
+        </div>
+        <span class="brand-name">AduanaDoc</span>
+      </div>
+      <div class="topbar-meta" id="slide-counter">SLIDE 01 / 03</div>
+    </header>
+
+    <!-- Main Stage -->
+    <main class="stage">
+      <!-- SLIDE 1: EL PROBLEMA -->
+      <section class="slide active" data-slide="0" aria-label="Slide 1: El problema">
+        <div class="kicker reveal d1">
+          <span class="kicker-dot"></span>
+          <span>01 / EL IMPUESTO DE ALUCINACIÓN</span>
+        </div>
+
+        <h1 class="title reveal d2">La IA lee rápido. Verificarla toma horas.</h1>
+        <p class="subtitle reveal d3">
+          En derecho corporativo, un modelo con 95% de precisión es inutilizable si no sabes en qué
+          5% alteró un monto, una fecha o una penalidad.
+        </p>
+
+        <div class="diagram-row reveal d4">
+          <!-- Left Box -->
+          <div class="card">
+            <div>
+              <div class="card-eyebrow">
+                <span>ENTRADA</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                </svg>
+              </div>
+              <div class="card-title">Lote de contratos <span class="mono">.docx</span></div>
+              <p class="card-desc">
+                Borradores en negociación pre-firma con cláusulas, fechas y tablas de penalidades.
+              </p>
+            </div>
+            <span class="tag-chip">20 – 30 archivos / lote</span>
+          </div>
+
+          <!-- Animated Connector 1 -->
+          <div class="connector" aria-hidden="true">
+            <svg width="96" height="40" viewBox="0 0 96 40" fill="none">
+              <line x1="6" y1="20" x2="80" y2="20" stroke="#D1D5DB" stroke-width="1.5" />
+              <line x1="6" y1="20" x2="80" y2="20" stroke="#0A0A0A" stroke-width="1.5" class="flow-line" />
+              <circle cy="20" r="3" fill="#0A0A0A" class="flow-pulse" />
+              <polyline points="74,14 82,20 74,26" stroke="#0A0A0A" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+
+          <!-- Center Box -->
+          <div class="card">
+            <div>
+              <div class="card-eyebrow">
+                <span>MODELO DE LENGUAJE</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <rect x="4" y="4" width="16" height="16" rx="2"/>
+                  <rect x="9" y="9" width="6" height="6"/>
+                  <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>
+                </svg>
+              </div>
+              <div class="card-title">Extracción con IA</div>
+              <p class="card-desc">
+                Redacta resúmenes convincentes, pero puede alterar cifras o asumir divisas en silencio.
+              </p>
+            </div>
+            <span class="tag-chip">Probabilística</span>
+          </div>
+
+          <!-- Animated Red Dashed Connector -->
+          <div class="connector" aria-hidden="true">
+            <svg width="96" height="40" viewBox="0 0 96 40" fill="none">
+              <line x1="6" y1="20" x2="80" y2="20" stroke="#DC2626" stroke-width="1.8" class="flow-line" />
+              <circle cy="20" r="3" fill="#DC2626" class="flow-pulse" />
+              <polyline points="74,14 82,20 74,26" stroke="#DC2626" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+
+          <!-- Right Alert Box -->
+          <div class="card card-alert">
+            <div>
+              <div class="card-eyebrow">
+                <span>RIESGO DOCUMENTAL</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                  <line x1="12" y1="9" x2="12" y2="13"/>
+                  <line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+              </div>
+              <div class="card-title">¿Cita real o alucinación?</div>
+              <p class="card-desc">
+                El abogado termina releyendo todo el contrato para no firmar sobre un dato falso.
+              </p>
+            </div>
+            <span class="tag-chip tag-chip-red">Revisión manual ciega</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 2: LA ARQUITECTURA -->
+      <section class="slide" data-slide="1" aria-label="Slide 2: La arquitectura">
+        <div class="kicker reveal d1">
+          <span class="kicker-dot"></span>
+          <span>02 / ARQUITECTURA ZERO-TRUST</span>
+        </div>
+
+        <h1 class="title reveal d2">AduanaDoc: control determinista en código puro.</h1>
+        <p class="subtitle reveal d3">
+          Interponemos una verificación <span class="mono" style="color:#0A0A0A;font-weight:600;">0% IA</span> entre el modelo y el abogado antes de exportar a Excel.
+        </p>
+
+        <div class="diagram-row reveal d4">
+          <!-- Node 1 -->
+          <div class="card">
+            <div>
+              <div class="card-eyebrow">
+                <span>CAPA 1 · EXTRACCIÓN IA</span>
+                <span class="mono">JSON SCHEMA</span>
+              </div>
+              <div class="card-title">Propone 6 rubros + cita literal</div>
+              <p class="card-desc">
+                Partes, objeto, vigencia, montos, penalidades y confidencialidad con valores clave.
+              </p>
+            </div>
+            <span class="tag-chip">Secuencial · Sin BD</span>
+          </div>
+
+          <!-- Animated Connector -->
+          <div class="connector" aria-hidden="true">
+            <svg width="96" height="40" viewBox="0 0 96 40" fill="none">
+              <line x1="6" y1="20" x2="80" y2="20" stroke="#D1D5DB" stroke-width="1.5" />
+              <line x1="6" y1="20" x2="80" y2="20" stroke="#0A0A0A" stroke-width="1.5" class="flow-line" />
+              <circle cy="20" r="3" fill="#0A0A0A" class="flow-pulse" />
+              <polyline points="74,14 82,20 74,26" stroke="#0A0A0A" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+
+          <!-- Node 2 (Featured black border) -->
+          <div class="card card-featured">
+            <div>
+              <div class="card-eyebrow" style="color:#0A0A0A;">
+                <span>CAPA 2 · ADUANA (0% IA)</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0A0A0A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                  <path d="m9 12 2 2 4-4"/>
+                </svg>
+              </div>
+              <div class="card-title">Cotejo exacto contra el original</div>
+              <div class="fn-grid">
+                <span class="fn-pill">matchLiteral()</span>
+                <span class="fn-pill">checkDivisa()</span>
+                <span class="fn-pill">checkFecha()</span>
+                <span class="fn-pill">SHA-256</span>
+              </div>
+            </div>
+            <span class="tag-chip tag-chip-dark">Código puro · Fail-closed</span>
+          </div>
+
+          <!-- Animated Connector -->
+          <div class="connector" aria-hidden="true">
+            <svg width="96" height="40" viewBox="0 0 96 40" fill="none">
+              <line x1="6" y1="20" x2="80" y2="20" stroke="#D1D5DB" stroke-width="1.5" />
+              <line x1="6" y1="20" x2="80" y2="20" stroke="#0A0A0A" stroke-width="1.5" class="flow-line" />
+              <circle cy="20" r="3" fill="#0A0A0A" class="flow-pulse" />
+              <polyline points="74,14 82,20 74,26" stroke="#0A0A0A" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+
+          <!-- Node 3 (3 stacked status pills) -->
+          <div class="card">
+            <div>
+              <div class="card-eyebrow">
+                <span>DICTAMEN DOCUMENTAL</span>
+                <span class="mono">3 ESTADOS</span>
+              </div>
+              <div class="status-stack">
+                <div class="status-pill pill-green">
+                  <span class="status-pill-left">
+                    <span class="status-dot"></span>
+                    <span>Verificado</span>
+                  </span>
+                  <span class="status-code">CITA EXACTA</span>
+                </div>
+                <div class="status-pill pill-amber">
+                  <span class="status-pill-left">
+                    <span class="status-dot"></span>
+                    <span>Revisar</span>
+                  </span>
+                  <span class="status-code">$ · DD/MM · LETRA</span>
+                </div>
+                <div class="status-pill pill-red">
+                  <span class="status-pill-left">
+                    <span class="status-dot"></span>
+                    <span>Bloqueado</span>
+                  </span>
+                  <span class="status-code">DESAJUSTE</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 3: CIERRE -->
+      <section class="slide slide-center" data-slide="2" aria-label="Slide 3: Cierre">
+        <div class="kicker reveal d1">
+          <span class="kicker-dot"></span>
+          <span>03 / INTEGRIDAD VERIFICABLE</span>
+        </div>
+
+        <div class="hero-logo reveal d2">
+          <div class="hero-mark" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <path d="m9 15 2 2 4-4"/>
+            </svg>
+          </div>
+          <span class="hero-wordmark">AduanaDoc</span>
+        </div>
+
+        <h1 class="title reveal d3">Integridad documental verificable antes de firmar.</h1>
+
+        <div class="pillars reveal d4">
+          <div class="pillar">
+            <span class="pillar-num">01</span>
+            <span class="pillar-label">100% STATELESS</span>
+            <span class="pillar-sub">Sin base de datos ni retención de contratos en servidor.</span>
+          </div>
+          <div class="pillar">
+            <span class="pillar-num">02</span>
+            <span class="pillar-label">SOLO .DOCX PRE-FIRMA</span>
+            <span class="pillar-sub">Lectura exacta de párrafos y tablas Word sin ruido OCR.</span>
+          </div>
+          <div class="pillar">
+            <span class="pillar-num">03</span>
+            <span class="pillar-label">0% IA EN VERIFICACIÓN</span>
+            <span class="pillar-sub">Bloqueo determinista de cifras alteradas antes de Excel.</span>
+          </div>
+          <div class="pillar">
+            <span class="pillar-num">04</span>
+            <span class="pillar-label">BITÁCORA SHA-256 + CSV</span>
+            <span class="pillar-sub">Matriz lista para Excel y evidencia auditable por archivo.</span>
+          </div>
+        </div>
+
+        <p class="closing-note reveal d5">
+          Modo Demo con contratos sintéticos · Producción vía proxy institucional Zero Data Retention
+        </p>
+      </section>
+    </main>
+
+    <!-- Bottom Minimalist Progress Bar -->
+    <footer class="footer-bar">
+      <div class="steps" role="tablist" aria-label="Navegación de slides">
+        <button type="button" class="step-btn active" data-target="0">01 PROBLEMA</button>
+        <span class="step-sep">·</span>
+        <button type="button" class="step-btn" data-target="1">02 ARQUITECTURA</button>
+        <span class="step-sep">·</span>
+        <button type="button" class="step-btn" data-target="2">03 TRAZABILIDAD</button>
+      </div>
+      <div class="nav-hint">ESPACIO / ← →</div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const stepBtns = Array.from(document.querySelectorAll('.step-btn'));
+      const counter = document.getElementById('slide-counter');
+      let current = 0;
+
+      function goTo(index) {
+        const next = Math.max(0, Math.min(slides.length - 1, index));
+        if (next === current && slides[current].classList.contains('active')) return;
+
+        slides.forEach((s) => s.classList.remove('active'));
+        stepBtns.forEach((b) => b.classList.remove('active'));
+
+        // Force reflow so cascade animations replay cleanly on revisit
+        void slides[next].offsetWidth;
+
+        slides[next].classList.add('active');
+        stepBtns[next].classList.add('active');
+        current = next;
+        counter.textContent = `SLIDE 0${current + 1} / 0${slides.length}`;
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          goTo(current + 1);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          goTo(current - 1);
+        } else if (e.key === '1' || e.key === '2' || e.key === '3') {
+          goTo(Number(e.key) - 1);
+        }
+      });
+
+      stepBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          goTo(Number(btn.dataset.target));
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

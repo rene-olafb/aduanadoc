@@ -3,6 +3,8 @@ import {
   CheckCircle2,
   FileJson,
   FileSpreadsheet,
+  FileText,
+  Loader2,
   RotateCcw,
   ShieldAlert,
   ShieldBan,
@@ -16,6 +18,8 @@ interface AuditToolbarProps {
   hallucinationActive: boolean;
   hallucinationNotice: string | null;
   onToggleHallucination: () => void;
+  isExportingExcel: boolean;
+  onExportExcel: () => void;
   onExportCsv: () => void;
   onExportJson: () => void;
 }
@@ -30,6 +34,8 @@ export function AuditToolbar({
   onToggleMxConvention,
   hallucinationActive,
   onToggleHallucination,
+  isExportingExcel,
+  onExportExcel,
   onExportCsv,
   onExportJson,
 }: AuditToolbarProps) {
@@ -118,13 +124,30 @@ export function AuditToolbar({
 
           <button
             type="button"
+            onClick={onExportExcel}
+            disabled={isExportingExcel}
+            title="Descarga archivo nativo de Excel (.xlsx) con colores Verde/Ámbar/Rojo, filtros y hoja de resumen"
+            className="inline-flex items-center gap-1.5 rounded-md border border-neutral-900 bg-neutral-950 px-2.5 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isExportingExcel ? (
+              <Loader2 className="h-3 w-3 animate-spin text-neutral-300" aria-hidden="true" />
+            ) : (
+              <FileSpreadsheet className="h-3 w-3 text-emerald-400" aria-hidden="true" />
+            )}
+            <span>
+              Excel <span className="font-mono text-[10px] text-neutral-300">(.xlsx)</span>
+            </span>
+          </button>
+
+          <button
+            type="button"
             onClick={onExportCsv}
-            title="Descarga la matriz consolidada lista para abrir en Microsoft Excel (UTF-8 con BOM)"
+            title="Descarga la matriz consolidada en texto plano CSV (UTF-8 con BOM)"
             className="inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-neutral-700 transition-colors hover:border-neutral-300 hover:bg-neutral-50 hover:text-neutral-950"
           >
-            <FileSpreadsheet className="h-3 w-3 text-neutral-500" aria-hidden="true" />
+            <FileText className="h-3 w-3 text-neutral-500" aria-hidden="true" />
             <span>
-              Excel <span className="font-mono text-[10px] text-neutral-400">(.csv)</span>
+              <span className="font-mono text-[10px]">CSV</span>
             </span>
           </button>
 

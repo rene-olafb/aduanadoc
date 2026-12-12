@@ -11,6 +11,7 @@ import { UploadPanel, type WorkspaceView } from './components/UploadPanel';
 import { auditContract, injectControlledHallucination } from './lib/aduana';
 import { loadSampleContracts, parseDocxFile } from './lib/docxParser';
 import { downloadAuditCsv, downloadAuditJson } from './lib/exportAudit';
+import { downloadAuditExcel } from './lib/exportExcel';
 import { extractBatchSequentially, extractSingleContract } from './lib/extractClient';
 import type { AuditedContract, AuditStatus } from './types/audit';
 import type { ParsedContract } from './types/document';
@@ -41,6 +42,7 @@ export function App() {
   const [highlightNonce, setHighlightNonce] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [isExtracting, setIsExtracting] = useState(false);
+  const [isExportingExcel, setIsExportingExcel] = useState(false);
   const [extractionProgressText, setExtractionProgressText] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -424,6 +426,23 @@ export function App() {
     setErrorMessage(null);
   };
 
+  const handleExportExcel = async () => {
+    if (isExportingExcel || auditedList.length === 0) return;
+    setIsExportingExcel(true);
+    try {
+      await downloadAuditExcel(auditedList, {
+        mxConvention,
+        hallucinationActive: hallucination.active,
+      });
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'No fue posible generar el archivo Excel (.xlsx).'
+      );
+    } finally {
+      setIsExportingExcel(false);
+    }
+  };
+
   const handleExportCsv = () => downloadAuditCsv(auditedList);
   const handleExportJson = () =>
     downloadAuditJson(auditedList, {
@@ -499,6 +518,8 @@ export function App() {
             hallucinationActive={hallucination.active}
             hallucinationNotice={hallucination.notice}
             onToggleHallucination={handleToggleHallucination}
+            isExportingExcel={isExportingExcel}
+            onExportExcel={handleExportExcel}
             onExportCsv={handleExportCsv}
             onExportJson={handleExportJson}
           />
@@ -510,7 +531,9 @@ export function App() {
             <AuditMatrix
               auditedContracts={auditedList}
               selectedContractId={selectedId}
+              isExportingExcel={isExportingExcel}
               onSelectCell={handleSelectMatrixCell}
+              onExportExcel={handleExportExcel}
               onExportCsv={handleExportCsv}
               onExportJson={handleExportJson}
             />
