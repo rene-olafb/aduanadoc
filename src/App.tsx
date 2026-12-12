@@ -8,6 +8,7 @@ import { GovernanceBanner } from './components/GovernanceBanner';
 import { Header, type AppPage } from './components/Header';
 import { ProductBriefView } from './components/ProductBriefView';
 import { UploadPanel, type WorkspaceView } from './components/UploadPanel';
+import { VersionCompareView } from './components/VersionCompareView';
 import { auditContract, injectControlledHallucination } from './lib/aduana';
 import { loadSampleContracts, parseDocxFile } from './lib/docxParser';
 import { downloadAuditCsv, downloadAuditJson } from './lib/exportAudit';
@@ -486,6 +487,8 @@ export function App() {
       <main className="mx-auto max-w-[1440px] space-y-4 px-4 py-5 sm:px-6 lg:px-8">
         {activePage === 'brief' ? (
           <ProductBriefView onGoToAudit={() => setActivePage('audit')} />
+        ) : activePage === 'compare' ? (
+          <VersionCompareView />
         ) : (
           <>
         {errorMessage && (

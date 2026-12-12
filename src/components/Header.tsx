@@ -8,7 +8,7 @@ import {
   Upload,
 } from 'lucide-react';
 
-export type AppPage = 'audit' | 'brief';
+export type AppPage = 'audit' | 'compare' | 'brief';
 
 interface HeaderProps {
   activePage: AppPage;
@@ -76,6 +76,17 @@ export function Header({
               }`}
             >
               Auditoría
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangePage('compare')}
+              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                activePage === 'compare'
+                  ? 'bg-neutral-100 text-neutral-950'
+                  : 'text-neutral-500 hover:bg-neutral-50 hover:text-neutral-900'
+              }`}
+            >
+              Comparar versiones
             </button>
             <button
               type="button"
