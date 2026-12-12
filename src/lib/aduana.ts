@@ -1,12 +1,12 @@
 import type { ParsedContract } from '../types/document';
 import type { AuditedContract, AuditedRubro, AuditFinding, AuditStatus } from '../types/audit';
-import {
-  RUBRO_DEFINITIONS,
-  type ContractRubros,
-  type ExtractApiResponse,
-  type RubroExtraction,
-  type RubroKey,
+import type {
+  ContractRubros,
+  ExtractApiResponse,
+  RubroExtraction,
+  RubroKey,
 } from '../types/extraction';
+import { getPlaybookById } from './playbooks';
 
 /**
  * Capa 2 — Aduana Determinista (código puro, cero IA).
@@ -440,19 +440,28 @@ export function auditRubro(
   };
 }
 
+const EMPTY_EXTRACTION: RubroExtraction = {
+  dato_sintetizado: 'No especificado en el documento',
+  cita_literal: '',
+  valores_clave: [],
+};
+
 /**
- * Audits all 6 rubros of a contract's Capa 1 extraction against its parsed .docx content.
+ * Audits all rubros of a contract's Capa 1 extraction against its parsed .docx content,
+ * using the active playbook definition.
  */
 export function auditContract(
   contract: ParsedContract,
   extraction: ExtractApiResponse,
   options: AuditOptions
 ): AuditedContract {
+  const playbook = getPlaybookById(extraction.playbookId);
   const rubros = {} as Record<RubroKey, AuditedRubro>;
   const counts = { verde: 0, ambar: 0, rojo: 0 };
 
-  for (const { key, label } of RUBRO_DEFINITIONS) {
-    const audited = auditRubro(key, label, extraction.rubros[key], contract, options);
+  for (const { key, label } of playbook.rubros) {
+    const rawRubro = extraction.rubros[key] ?? EMPTY_EXTRACTION;
+    const audited = auditRubro(key, label, rawRubro, contract, options);
     rubros[key] = audited;
     counts[audited.status] += 1;
   }
@@ -461,6 +470,9 @@ export function auditContract(
     contractId: contract.id,
     fileName: contract.fileName,
     sha256: contract.sha256,
+    playbookId: playbook.id,
+    playbookName: playbook.name,
+    rubroOrder: playbook.rubros,
     model: extraction.model,
     extractedAt: extraction.extractedAt,
     mxConventionApplied: options.mxConvention,
@@ -471,36 +483,26 @@ export function auditContract(
 
 /**
  * Injects a controlled hallucination BEFORE Capa 2 runs to demonstrate
- * live deterministic blocking in Rojo during the demo.
+ * live deterministic blocking in Rojo during the demo (works across any playbook).
  */
 export function injectControlledHallucination(
   extraction: ExtractApiResponse
 ): { mutated: ExtractApiResponse; targetRubro: RubroKey; description: string } {
-  const clonedRubros: ContractRubros = {
-    partes: { ...extraction.rubros.partes, valores_clave: [...extraction.rubros.partes.valores_clave] },
-    objeto: { ...extraction.rubros.objeto, valores_clave: [...extraction.rubros.objeto.valores_clave] },
-    vigencia_plazos: {
-      ...extraction.rubros.vigencia_plazos,
-      valores_clave: [...extraction.rubros.vigencia_plazos.valores_clave],
-    },
-    montos_pagos: {
-      ...extraction.rubros.montos_pagos,
-      valores_clave: [...extraction.rubros.montos_pagos.valores_clave],
-    },
-    penalidades_intereses: {
-      ...extraction.rubros.penalidades_intereses,
-      valores_clave: [...extraction.rubros.penalidades_intereses.valores_clave],
-    },
-    propiedad_intelectual_confidencialidad: {
-      ...extraction.rubros.propiedad_intelectual_confidencialidad,
-      valores_clave: [...extraction.rubros.propiedad_intelectual_confidencialidad.valores_clave],
-    },
-  };
+  const clonedRubros: ContractRubros = {};
+  for (const [key, value] of Object.entries(extraction.rubros)) {
+    clonedRubros[key] = {
+      ...value,
+      valores_clave: [...value.valores_clave],
+    };
+  }
 
-  // Prefer mutating penalidades_intereses (ideal for 03_Suministro_DistribuidorC.docx with 15% -> 35%)
-  const pen = clonedRubros.penalidades_intereses;
-  if (pen.cita_literal.includes('15%')) {
-    clonedRubros.penalidades_intereses = {
+  const entries = Object.entries(clonedRubros);
+
+  // 1. Prefer any rubro citing 15% (e.g. 03_Suministro_DistribuidorC.docx -> 35%)
+  const pctEntry = entries.find(([, val]) => val.cita_literal.includes('15%'));
+  if (pctEntry) {
+    const [targetKey, pen] = pctEntry;
+    clonedRubros[targetKey] = {
       ...pen,
       dato_sintetizado: pen.dato_sintetizado.includes('15%')
         ? pen.dato_sintetizado.replace(/15%/g, '35%')
@@ -511,14 +513,20 @@ export function injectControlledHallucination(
     };
     return {
       mutated: { ...extraction, rubros: clonedRubros },
-      targetRubro: 'penalidades_intereses',
+      targetRubro: targetKey,
       description: 'Se alteró la pena convencional de 15% a 35% antes de la Capa 2.',
     };
   }
 
-  // Fallback for any other contract: mutate montos_pagos or penalidades_intereses with a fabricated amount
-  const targetRubro: RubroKey = pen.cita_literal ? 'penalidades_intereses' : 'montos_pagos';
-  const target = clonedRubros[targetRubro];
+  // 2. Fallback: first penalty rubro with a literal quote, or first quoted rubro
+  const penaltyEntry = entries.find(
+    ([key, val]) => key.includes('penalidad') && val.cita_literal.trim().length > 0
+  );
+  const quotedEntry = entries.find(([, val]) => val.cita_literal.trim().length > 0);
+  const targetRubro: RubroKey =
+    penaltyEntry?.[0] ?? quotedEntry?.[0] ?? entries[0]?.[0] ?? 'penalidades_intereses';
+
+  const target = clonedRubros[targetRubro] ?? EMPTY_EXTRACTION;
   clonedRubros[targetRubro] = {
     ...target,
     dato_sintetizado: `${target.dato_sintetizado} — Monto alterado por IA: $999,999.00 MXN.`,

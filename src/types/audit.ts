@@ -1,4 +1,9 @@
-import type { RubroExtraction, RubroKey } from './extraction';
+import type {
+  PlaybookId,
+  PlaybookRubroDefinition,
+  RubroExtraction,
+  RubroKey,
+} from './extraction';
 
 export type AuditStatus = 'verde' | 'ambar' | 'rojo';
 
@@ -39,6 +44,9 @@ export interface AuditedContract {
   contractId: string;
   fileName: string;
   sha256: string;
+  playbookId: PlaybookId;
+  playbookName: string;
+  rubroOrder: readonly PlaybookRubroDefinition[];
   model: string;
   extractedAt: string;
   mxConventionApplied: boolean;

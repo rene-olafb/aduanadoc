@@ -13,9 +13,10 @@ import { loadSampleContracts, parseDocxFile } from './lib/docxParser';
 import { downloadAuditCsv, downloadAuditJson } from './lib/exportAudit';
 import { downloadAuditExcel } from './lib/exportExcel';
 import { extractBatchSequentially, extractSingleContract } from './lib/extractClient';
+import { DEFAULT_PLAYBOOK_ID, getPlaybookById } from './lib/playbooks';
 import type { AuditedContract, AuditStatus } from './types/audit';
 import type { ParsedContract } from './types/document';
-import type { ContractExtractionState, RubroKey } from './types/extraction';
+import type { ContractExtractionState, PlaybookId, RubroKey } from './types/extraction';
 
 interface HallucinationState {
   active: boolean;
@@ -26,6 +27,7 @@ interface HallucinationState {
 export function App() {
   const [contracts, setContracts] = useState<ParsedContract[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedPlaybookId, setSelectedPlaybookId] = useState<PlaybookId>(DEFAULT_PLAYBOOK_ID);
   const [activePage, setActivePage] = useState<AppPage>('audit');
   const [activeView, setActiveView] = useState<WorkspaceView>('split');
   const [activeRubroKey, setActiveRubroKey] = useState<RubroKey | null>(null);
@@ -90,6 +92,12 @@ export function App() {
   }, [contracts, extractions, mxConvention, hallucination]);
 
   const selectedAudited = selectedContract ? (auditedById[selectedContract.id] ?? null) : null;
+
+  const playbookOutOfSync = useMemo(
+    () =>
+      auditedList.some((audited) => audited.playbookId !== selectedPlaybookId),
+    [auditedList, selectedPlaybookId]
+  );
 
   const mergeContracts = (incoming: ParsedContract[]) => {
     setContracts((prev) => {
@@ -168,11 +176,14 @@ export function App() {
     setHighlightedStatus(null);
     setExtractionProgressText(`Preparando lote secuencial (${contracts.length} contratos)...`);
 
+    const activePlaybook = getPlaybookById(selectedPlaybookId);
+
     const initialMap: Record<string, ContractExtractionState> = {};
     for (const c of contracts) {
       initialMap[c.id] = {
         contractId: c.id,
         fileName: c.fileName,
+        playbookId: activePlaybook.id,
         status: 'queued',
       };
     }
@@ -184,17 +195,19 @@ export function App() {
     try {
       await extractBatchSequentially(
         contracts,
+        activePlaybook,
         {
           onStartContract: (contract, index, total) => {
             setSelectedId(contract.id);
             setExtractionProgressText(
-              `Procesando ${index + 1}/${total}: ${contract.fileName}...`
+              `Procesando ${index + 1}/${total} (${activePlaybook.shortName}): ${contract.fileName}...`
             );
             setExtractions((prev) => ({
               ...prev,
               [contract.id]: {
                 contractId: contract.id,
                 fileName: contract.fileName,
+                playbookId: activePlaybook.id,
                 status: 'processing',
               },
             }));
@@ -206,6 +219,7 @@ export function App() {
               [contract.id]: {
                 contractId: contract.id,
                 fileName: contract.fileName,
+                playbookId: result.playbookId ?? activePlaybook.id,
                 status: 'done',
                 result,
                 durationMs,
@@ -219,6 +233,7 @@ export function App() {
               [contract.id]: {
                 contractId: contract.id,
                 fileName: contract.fileName,
+                playbookId: activePlaybook.id,
                 status: 'error',
                 error: message,
                 durationMs,
@@ -271,24 +286,27 @@ export function App() {
     setActiveView('split');
     setExtractionProgressText(`Reintentando extracción: ${contract.fileName}...`);
 
+    const activePlaybook = getPlaybookById(selectedPlaybookId);
     setExtractions((prev) => ({
       ...prev,
       [contract.id]: {
         contractId: contract.id,
         fileName: contract.fileName,
+        playbookId: activePlaybook.id,
         status: 'processing',
       },
     }));
 
     const startedAt = performance.now();
     try {
-      const result = await extractSingleContract(contract, controller.signal);
+      const result = await extractSingleContract(contract, activePlaybook, controller.signal);
       const durationMs = Math.round(performance.now() - startedAt);
       setExtractions((prev) => ({
         ...prev,
         [contract.id]: {
           contractId: contract.id,
           fileName: contract.fileName,
+          playbookId: result.playbookId ?? activePlaybook.id,
           status: 'done',
           result,
           durationMs,
@@ -495,11 +513,14 @@ export function App() {
           contracts={contracts}
           selectedId={selectedId}
           extractions={extractions}
+          selectedPlaybookId={selectedPlaybookId}
+          playbookOutOfSync={playbookOutOfSync}
           hasAuditResults={auditedList.length > 0}
           activeView={activeView}
           isLoading={isLoading}
           isExtracting={isExtracting}
           extractionProgressText={extractionProgressText}
+          onSelectPlaybook={setSelectedPlaybookId}
           onChangeView={setActiveView}
           onSelectContract={handleSelectContract}
           onUploadFiles={handleUploadFiles}

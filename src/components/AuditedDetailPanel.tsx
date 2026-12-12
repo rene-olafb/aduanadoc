@@ -11,10 +11,9 @@ import {
 } from 'lucide-react';
 import type { AuditedContract, AuditedRubro, AuditStatus } from '../types/audit';
 import type { ParsedContract } from '../types/document';
-import {
-  RUBRO_DEFINITIONS,
-  type ContractExtractionState,
-  type RubroKey,
+import type {
+  ContractExtractionState,
+  RubroKey,
 } from '../types/extraction';
 
 interface AuditedDetailPanelProps {
@@ -295,9 +294,14 @@ export function AuditedDetailPanel({
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 px-1">
         <div>
-          <h3 className="text-xs font-bold tracking-wider text-neutral-700 uppercase">
-            6 Rubros Auditados — {contract.fileName}
-          </h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-xs font-bold tracking-wider text-neutral-700 uppercase">
+              {audited.rubroOrder.length} Rubros Auditados — {contract.fileName}
+            </h3>
+            <span className="inline-flex items-center rounded border border-neutral-200 bg-white px-2 py-0.5 text-[10px] font-medium text-neutral-600">
+              Perfil: {audited.playbookName}
+            </span>
+          </div>
           <p className="mt-0.5 text-[11px] text-neutral-500">
             Integridad documental verificada en código puro — no constituye calificación jurídica.
           </p>
@@ -305,14 +309,18 @@ export function AuditedDetailPanel({
       </div>
 
       <div className="space-y-2.5">
-        {RUBRO_DEFINITIONS.map(({ key }) => (
-          <EditorialRubroCard
-            key={key}
-            rubro={audited.rubros[key]}
-            isActive={activeRubroKey === key}
-            onJumpToParagraphs={onJumpToParagraphs}
-          />
-        ))}
+        {audited.rubroOrder.map(({ key }) => {
+          const rubro = audited.rubros[key];
+          if (!rubro) return null;
+          return (
+            <EditorialRubroCard
+              key={key}
+              rubro={rubro}
+              isActive={activeRubroKey === key}
+              onJumpToParagraphs={onJumpToParagraphs}
+            />
+          );
+        })}
       </div>
 
       <p className="px-1 pt-1 font-mono text-[10px] text-neutral-400">

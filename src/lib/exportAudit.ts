@@ -1,5 +1,4 @@
 import type { AuditedContract, AuditStatus } from '../types/audit';
-import { RUBRO_DEFINITIONS } from '../types/extraction';
 
 const UTF8_BOM = '\uFEFF';
 
@@ -42,6 +41,7 @@ function triggerDownload(blob: Blob, fileName: string): void {
 export function buildAuditCsv(auditedContracts: AuditedContract[]): string {
   const headers = [
     'Contrato',
+    'Perfil_Playbook',
     'SHA256_Documento',
     'Rubro',
     'Estado',
@@ -58,8 +58,9 @@ export function buildAuditCsv(auditedContracts: AuditedContract[]): string {
   const rows: string[][] = [headers];
 
   for (const contract of auditedContracts) {
-    for (const { key, label } of RUBRO_DEFINITIONS) {
+    for (const { key, label } of contract.rubroOrder) {
       const rubro = contract.rubros[key];
+      if (!rubro) continue;
       const isBlocked = rubro.status === 'rojo';
 
       const dato = isBlocked
@@ -80,6 +81,7 @@ export function buildAuditCsv(auditedContracts: AuditedContract[]): string {
 
       rows.push([
         contract.fileName,
+        contract.playbookName,
         contract.sha256,
         label,
         STATUS_DISPLAY[rubro.status],
@@ -129,6 +131,8 @@ export function buildAuditJsonLog(
     { verde: 0, ambar: 0, rojo: 0 }
   );
 
+  const totalRubros = auditedContracts.reduce((sum, c) => sum + c.rubroOrder.length, 0);
+
   const payload = {
     herramienta: 'AduanaDoc',
     version: '1.0.0',
@@ -140,16 +144,18 @@ export function buildAuditJsonLog(
     simulacion_alucinacion_activa: options.hallucinationActive,
     resumen_lote: {
       total_contratos: auditedContracts.length,
-      total_rubros: auditedContracts.length * RUBRO_DEFINITIONS.length,
+      total_rubros: totalRubros,
       ...totals,
     },
     contratos: auditedContracts.map((contract) => ({
       archivo: contract.fileName,
+      perfil_id: contract.playbookId,
+      perfil_nombre: contract.playbookName,
       sha256_documento: contract.sha256,
       modelo_capa_1: contract.model,
       extraido_en: contract.extractedAt,
       conteo_estados: contract.counts,
-      rubros: RUBRO_DEFINITIONS.map(({ key }) => {
+      rubros: contract.rubroOrder.map(({ key }) => {
         const r = contract.rubros[key];
         const bloqueado = r.status === 'rojo';
         return {

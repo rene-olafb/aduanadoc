@@ -1,5 +1,4 @@
 import type { AuditedContract, AuditStatus } from '../types/audit';
-import { RUBRO_DEFINITIONS } from '../types/extraction';
 
 export interface ExcelExportOptions {
   mxConvention: boolean;
@@ -78,6 +77,7 @@ export async function downloadAuditExcel(
 
   sheet.columns = [
     { header: 'Contrato', key: 'contrato', width: 32 },
+    { header: 'Perfil', key: 'perfil', width: 22 },
     { header: 'Rubro', key: 'rubro', width: 26 },
     { header: 'Estado', key: 'estado', width: 15 },
     { header: 'Integridad', key: 'integridad', width: 30 },
@@ -112,12 +112,14 @@ export async function downloadAuditExcel(
 
   // Populate audited rows
   for (const contract of auditedContracts) {
-    for (const { key, label } of RUBRO_DEFINITIONS) {
+    for (const { key, label } of contract.rubroOrder) {
       const rubro = contract.rubros[key];
+      if (!rubro) continue;
       const isBlocked = rubro.status === 'rojo';
 
       const row = sheet.addRow({
         contrato: contract.fileName,
+        perfil: contract.playbookName,
         rubro: label,
         estado: STATUS_LABEL[rubro.status],
         integridad: rubro.statusLabel,
@@ -138,8 +140,8 @@ export async function downloadAuditExcel(
         cell.alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
         cell.border = thinBorder;
 
-        // Color-code Estado (col 3) & Integridad (col 4)
-        if (colNumber === 3 || colNumber === 4) {
+        // Color-code Estado (col 4) & Integridad (col 5)
+        if (colNumber === 4 || colNumber === 5) {
           cell.fill = {
             type: 'pattern',
             pattern: 'solid',
@@ -148,13 +150,13 @@ export async function downloadAuditExcel(
           cell.font = {
             name: 'Calibri',
             size: 10,
-            bold: colNumber === 3,
+            bold: colNumber === 4,
             color: { argb: STATUS_FONT_ARGB[rubro.status] },
           };
         }
 
-        // Visually mark blocked Dato (col 5) and Valores (col 6)
-        if (isBlocked && (colNumber === 5 || colNumber === 6)) {
+        // Visually mark blocked Dato (col 6) and Valores (col 7)
+        if (isBlocked && (colNumber === 6 || colNumber === 7)) {
           cell.fill = {
             type: 'pattern',
             pattern: 'solid',
@@ -173,7 +175,7 @@ export async function downloadAuditExcel(
 
   sheet.autoFilter = {
     from: { row: 1, column: 1 },
-    to: { row: 1, column: 12 },
+    to: { row: 1, column: 13 },
   };
 
   // --- Sheet 2: Resumen del Lote ---
@@ -201,11 +203,15 @@ export async function downloadAuditExcel(
     cell.border = thinBorder;
   });
 
+  const totalRubros = auditedContracts.reduce((sum, c) => sum + c.rubroOrder.length, 0);
+  const playbookNames = Array.from(new Set(auditedContracts.map((c) => c.playbookName))).join(', ');
+
   const summaryEntries: [string, string | number][] = [
     ['Herramienta', 'AduanaDoc — Control Documental Pre-Firma (0% IA en verificación)'],
     ['Fecha de generación', new Date().toLocaleString('es-MX')],
+    ['Perfil(es) aplicado(s)', playbookNames],
     ['Contratos auditados', auditedContracts.length],
-    ['Total de rubros evaluados', auditedContracts.length * RUBRO_DEFINITIONS.length],
+    ['Total de rubros evaluados', totalRubros],
     ['Rubros Verificados (Verde)', totals.verde],
     ['Rubros a Revisar (Ámbar)', totals.ambar],
     ['Rubros Bloqueados (Rojo)', totals.rojo],

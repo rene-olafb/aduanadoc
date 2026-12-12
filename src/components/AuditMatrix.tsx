@@ -10,7 +10,7 @@ import {
   ShieldBan,
 } from 'lucide-react';
 import type { AuditedContract, AuditStatus } from '../types/audit';
-import { RUBRO_DEFINITIONS, type RubroKey } from '../types/extraction';
+import type { RubroKey } from '../types/extraction';
 
 type MatrixFilter = 'all' | 'alerts' | AuditStatus;
 
@@ -83,14 +83,22 @@ export function AuditMatrix({
 
   if (auditedContracts.length === 0) return null;
 
+  const columns = auditedContracts[0].rubroOrder;
+  const playbookBadge = auditedContracts[0].playbookName;
+
   return (
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
       <div className="flex flex-col gap-3 border-b border-slate-200 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-sm font-bold text-slate-900">
-            Matriz consolidada auditada ({auditedContracts.length}{' '}
-            {auditedContracts.length === 1 ? 'contrato' : 'contratos'})
-          </h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-sm font-bold text-slate-900">
+              Matriz consolidada auditada ({auditedContracts.length}{' '}
+              {auditedContracts.length === 1 ? 'contrato' : 'contratos'})
+            </h2>
+            <span className="inline-flex items-center rounded border border-neutral-200 bg-neutral-50 px-2 py-0.5 text-[10px] font-medium text-neutral-600">
+              {playbookBadge}
+            </span>
+          </div>
           <p className="mt-0.5 text-xs text-slate-500">
             Semáforo de integridad documental (no evalúa riesgo jurídico) · Haz clic en una celda para saltar al fragmento exacto en el visor del contrato.
           </p>
@@ -159,7 +167,7 @@ export function AuditMatrix({
           <thead>
             <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold tracking-wide text-slate-600 uppercase">
               <th className="w-48 px-4 py-3">Contrato (.docx)</th>
-              {RUBRO_DEFINITIONS.map((r) => (
+              {columns.map((r) => (
                 <th key={r.key} className="px-3 py-3">
                   {r.label}
                 </th>
@@ -180,8 +188,15 @@ export function AuditMatrix({
                       {contract.counts.verde}V · {contract.counts.ambar}A · {contract.counts.rojo}R
                     </p>
                   </td>
-                  {RUBRO_DEFINITIONS.map(({ key }) => {
+                  {columns.map(({ key }) => {
                     const cell = contract.rubros[key];
+                    if (!cell) {
+                      return (
+                        <td key={key} className="px-3 py-3 align-top text-slate-400">
+                          —
+                        </td>
+                      );
+                    }
                     const isVisible = matchesFilter(cell.status, filter);
                     return (
                       <td key={key} className="px-3 py-3 align-top">

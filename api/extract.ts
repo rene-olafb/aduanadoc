@@ -11,13 +11,95 @@ interface ApiResponse {
   setHeader: (name: string, value: string) => void;
 }
 
+interface RubroInput {
+  key: string;
+  label: string;
+  description?: string;
+}
+
 interface ExtractRequestBody {
   fileName?: string;
   text?: string;
+  playbookId?: string;
+  playbookName?: string;
+  rubros?: RubroInput[];
 }
 
 const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 const MAX_TRANSIENT_RETRIES = 3;
+
+const DEFAULT_RUBROS: RubroInput[] = [
+  {
+    key: 'partes',
+    label: 'Partes',
+    description: 'Razones sociales, roles contractuales y representantes legales.',
+  },
+  {
+    key: 'objeto',
+    label: 'Objeto',
+    description: 'Alcance principal de los bienes, servicios u obligaciones pactadas.',
+  },
+  {
+    key: 'vigencia_plazos',
+    label: 'Vigencia / Plazos',
+    description: 'Fechas de inicio y término, duración, renovaciones y plazos de entrega.',
+  },
+  {
+    key: 'montos_pagos',
+    label: 'Montos / Pagos',
+    description: 'Contraprestaciones, anticipos, divisas, IVA y calendario o condiciones de pago.',
+  },
+  {
+    key: 'penalidades_intereses',
+    label: 'Penalidades / Intereses',
+    description: 'Penas convencionales, topes de penalidad e intereses moratorios.',
+  },
+  {
+    key: 'propiedad_intelectual_confidencialidad',
+    label: 'Propiedad Intelectual / Confidencialidad',
+    description: 'Titularidad de entregables/marcas y obligaciones o plazos de confidencialidad.',
+  },
+];
+
+function sanitizeRubros(input: unknown): { ok: true; rubros: RubroInput[] } | { ok: false; error: string } {
+  if (input === undefined || input === null) {
+    return { ok: true, rubros: DEFAULT_RUBROS };
+  }
+  if (!Array.isArray(input) || input.length === 0 || input.length > 12) {
+    return { ok: false, error: 'El perfil de extracción debe incluir entre 1 y 12 rubros válidos.' };
+  }
+  const safeKeyRegex = /^[a-z0-9_]{2,64}$/;
+  const sanitized: RubroInput[] = [];
+  for (const item of input) {
+    if (!item || typeof item !== 'object') {
+      return { ok: false, error: 'Formato inválido en la definición de rubros.' };
+    }
+    const raw = item as Record<string, unknown>;
+    const key = typeof raw.key === 'string' ? raw.key.trim() : '';
+    const label = typeof raw.label === 'string' ? raw.label.trim() : '';
+    const description = typeof raw.description === 'string' ? raw.description.trim() : undefined;
+    if (!safeKeyRegex.test(key) || !label) {
+      return { ok: false, error: `Rubro inválido en el perfil ("${key || 'sin clave'}").` };
+    }
+    sanitized.push({ key, label, description });
+  }
+  return { ok: true, rubros: sanitized };
+}
+
+function buildResponseSchema(activeRubros: RubroInput[]): Schema {
+  const properties: Record<string, Schema> = {};
+  for (const r of activeRubros) {
+    properties[r.key] = {
+      ...RUBRO_SCHEMA,
+      description: `${r.label}: ${r.description || r.label}`,
+    };
+  }
+  return {
+    type: Type.OBJECT,
+    properties,
+    required: activeRubros.map((r) => r.key),
+  };
+}
 
 function sleepMs(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -58,26 +140,6 @@ const RUBRO_SCHEMA: Schema = {
   required: ['dato_sintetizado', 'cita_literal', 'valores_clave'],
 };
 
-const EXTRACTION_RESPONSE_SCHEMA: Schema = {
-  type: Type.OBJECT,
-  properties: {
-    partes: RUBRO_SCHEMA,
-    objeto: RUBRO_SCHEMA,
-    vigencia_plazos: RUBRO_SCHEMA,
-    montos_pagos: RUBRO_SCHEMA,
-    penalidades_intereses: RUBRO_SCHEMA,
-    propiedad_intelectual_confidencialidad: RUBRO_SCHEMA,
-  },
-  required: [
-    'partes',
-    'objeto',
-    'vigencia_plazos',
-    'montos_pagos',
-    'penalidades_intereses',
-    'propiedad_intelectual_confidencialidad',
-  ],
-};
-
 const SYSTEM_INSTRUCTION = `Eres un extractor estructurado de contratos comerciales mexicanos en etapa pre-firma (Capa 1 de AduanaDoc).
 Reglas estrictas e inquebrantables:
 1. Extrae únicamente información que aparezca explícitamente en el texto del contrato proporcionado.
@@ -114,6 +176,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
 
   const fileName = body?.fileName?.trim() || 'contrato.docx';
   const text = body?.text?.trim() || '';
+  const playbookId = body?.playbookId?.trim() || 'general';
+  const playbookName = body?.playbookName?.trim() || 'General Mercantil';
 
   if (text.length < 20) {
     res.status(400).json({
@@ -121,6 +185,17 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     });
     return;
   }
+
+  const rubrosValidation = sanitizeRubros(body?.rubros);
+  if (!rubrosValidation.ok) {
+    res.status(400).json({ error: rubrosValidation.error });
+    return;
+  }
+  const activeRubros = rubrosValidation.rubros;
+  const dynamicResponseSchema = buildResponseSchema(activeRubros);
+  const rubrosListPrompt = activeRubros
+    .map((r) => `- ${r.key} (${r.label}): ${r.description || r.label}`)
+    .join('\n');
 
   const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
 
@@ -139,7 +214,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
               role: 'user',
               parts: [
                 {
-                  text: `Archivo: ${fileName}\n\nTexto completo del contrato:\n"""\n${text}\n"""\n\nExtrae los 6 rubros obligatorios siguiendo el esquema JSON.`,
+                  text: `Archivo: ${fileName}\nPerfil de revisión: ${playbookName}\n\nRubros obligatorios a extraer:\n${rubrosListPrompt}\n\nTexto completo del contrato:\n"""\n${text}\n"""\n\nExtrae exactamente los ${activeRubros.length} rubros solicitados siguiendo el esquema JSON.`,
                 },
               ],
             },
@@ -148,7 +223,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
             systemInstruction: SYSTEM_INSTRUCTION,
             temperature: 0,
             responseMimeType: 'application/json',
-            responseSchema: EXTRACTION_RESPONSE_SCHEMA,
+            responseSchema: dynamicResponseSchema,
           },
         });
         responseText = response.text?.trim();
@@ -181,6 +256,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
 
     res.status(200).json({
       fileName,
+      playbookId,
       model,
       extractedAt: new Date().toISOString(),
       rubros,

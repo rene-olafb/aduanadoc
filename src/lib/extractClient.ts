@@ -1,5 +1,10 @@
 import type { ParsedContract } from '../types/document';
 import type { ExtractApiResponse } from '../types/extraction';
+import {
+  DEFAULT_PLAYBOOK_ID,
+  getPlaybookById,
+  type PlaybookDefinition,
+} from './playbooks';
 
 /** Mandatory pause between sequential requests to avoid Gemini HTTP 429 rate limits. */
 export const SEQUENTIAL_DELAY_MS = 1500;
@@ -26,10 +31,12 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
 }
 
 /**
- * Calls the Vercel Serverless Function /api/extract for a single parsed contract.
+ * Calls the Vercel Serverless Function /api/extract for a single parsed contract
+ * using the selected contract playbook.
  */
 export async function extractSingleContract(
   contract: ParsedContract,
+  playbook: PlaybookDefinition = getPlaybookById(DEFAULT_PLAYBOOK_ID),
   signal?: AbortSignal
 ): Promise<ExtractApiResponse> {
   const response = await fetch('/api/extract', {
@@ -38,6 +45,9 @@ export async function extractSingleContract(
     body: JSON.stringify({
       fileName: contract.fileName,
       text: contract.rawText,
+      playbookId: playbook.id,
+      playbookName: playbook.name,
+      rubros: playbook.rubros,
     }),
     signal,
   });
@@ -57,7 +67,10 @@ export async function extractSingleContract(
     throw new Error(`Respuesta inválida del servidor para "${contract.fileName}".`);
   }
 
-  return payload;
+  return {
+    ...payload,
+    playbookId: payload.playbookId ?? playbook.id,
+  };
 }
 
 export interface BatchExtractionCallbacks {
@@ -76,6 +89,7 @@ export interface BatchExtractionCallbacks {
  */
 export async function extractBatchSequentially(
   contracts: ParsedContract[],
+  playbook: PlaybookDefinition,
   callbacks: BatchExtractionCallbacks,
   signal?: AbortSignal
 ): Promise<void> {
@@ -89,7 +103,7 @@ export async function extractBatchSequentially(
 
     const startedAt = performance.now();
     try {
-      const result = await extractSingleContract(contract, signal);
+      const result = await extractSingleContract(contract, playbook, signal);
       const durationMs = Math.round(performance.now() - startedAt);
       callbacks.onSuccessContract(contract, result, durationMs);
     } catch (err) {

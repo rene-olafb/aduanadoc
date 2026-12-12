@@ -430,3 +430,181 @@ describe('auditContract & injectControlledHallucination', () => {
     expect(simAudit.rubros.penalidades_intereses.realContractFigures).toContain('15%');
   });
 });
+
+describe('Playbooks dinámicos (Arrendamiento, NDA, Servicios TI)', () => {
+  it('audits Arrendamiento Inmobiliario playbook and detects bare $ in renta_deposito_incremento', () => {
+    const contract = makeContract([
+      { text: 'Arrendamiento entre Inmobiliaria Norte S.A. y Comercializadora Sur S.A.' },
+      { text: 'Local comercial en Av. Reforma 200 destinado exclusivamente a oficina.' },
+      { text: 'Plazo forzoso de 36 meses contados a partir del 1 de mayo de 2026.' },
+      { text: 'Renta mensual de $45,000 más depósito de un mes e incremento anual conforme al INPC.' },
+      { text: 'Mora causará pena convencional del 5% mensual sobre rentas vencidas.' },
+      { text: 'Queda prohibido el subarriendo sin autorización previa por escrito.' },
+    ]);
+
+    const extraction: ExtractApiResponse = {
+      fileName: 'Arrendamiento_Oficina.docx',
+      playbookId: 'arrendamiento',
+      model: 'gemini-3.5-flash-lite',
+      extractedAt: '2026-12-12T00:00:00.000Z',
+      rubros: {
+        partes: {
+          dato_sintetizado: 'Inmobiliaria Norte S.A. y Comercializadora Sur S.A.',
+          cita_literal: 'Arrendamiento entre Inmobiliaria Norte S.A. y Comercializadora Sur S.A.',
+          valores_clave: [],
+        },
+        inmueble_uso: {
+          dato_sintetizado: 'Local en Av. Reforma 200 para oficina.',
+          cita_literal: 'Local comercial en Av. Reforma 200 destinado exclusivamente a oficina.',
+          valores_clave: [],
+        },
+        vigencia_forzoso: {
+          dato_sintetizado: 'Plazo forzoso de 36 meses desde el 1 de mayo de 2026.',
+          cita_literal: 'Plazo forzoso de 36 meses contados a partir del 1 de mayo de 2026.',
+          valores_clave: ['36 meses', '1 de mayo de 2026'],
+        },
+        renta_deposito_incremento: {
+          dato_sintetizado: 'Renta mensual de $45,000, depósito de 1 mes e incremento INPC.',
+          cita_literal:
+            'Renta mensual de $45,000 más depósito de un mes e incremento anual conforme al INPC.',
+          valores_clave: ['$45,000'],
+        },
+        penalidades_rescision: {
+          dato_sintetizado: 'Pena convencional del 5% mensual por mora.',
+          cita_literal: 'Mora causará pena convencional del 5% mensual sobre rentas vencidas.',
+          valores_clave: ['5%'],
+        },
+        mantenimiento_subarriendo: {
+          dato_sintetizado: 'Prohibido el subarriendo sin autorización escrita.',
+          cita_literal: 'Queda prohibido el subarriendo sin autorización previa por escrito.',
+          valores_clave: [],
+        },
+      },
+    };
+
+    const audited = auditContract(contract, extraction, { mxConvention: false });
+    expect(audited.playbookId).toBe('arrendamiento');
+    expect(audited.playbookName).toBe('Arrendamiento Inmobiliario');
+    expect(audited.rubroOrder).toHaveLength(6);
+    expect(audited.counts).toEqual({ verde: 5, ambar: 1, rojo: 0 });
+    expect(audited.rubros.renta_deposito_incremento.status).toBe('ambar');
+
+    const withMx = auditContract(contract, extraction, { mxConvention: true });
+    expect(withMx.counts).toEqual({ verde: 6, ambar: 0, rojo: 0 });
+  });
+
+  it('audits NDA playbook with Word table penalty and ambiguous date', () => {
+    const contract = makeContract([
+      { text: 'Entre Farmacéutica Norte y Consultoría Pacífico.' },
+      { text: 'Cubre secretos industriales y listas de precios.' },
+      { text: 'Vigente hasta el 04/07/2027.' },
+      { text: 'Título gratuito, $0.00 MXN de cargos.' },
+      { kind: 'table-row', text: 'Divulgación\tInmediata\t$500,000.00 MXN por evento' },
+      { text: 'Devolución inmediata de archivos al término.' },
+    ]);
+
+    const extraction: ExtractApiResponse = {
+      fileName: 'NDA.docx',
+      playbookId: 'nda',
+      model: 'gemini-3.5-flash-lite',
+      extractedAt: '2026-12-12T00:00:00.000Z',
+      rubros: {
+        partes: {
+          dato_sintetizado: 'Farmacéutica Norte y Consultoría Pacífico.',
+          cita_literal: 'Entre Farmacéutica Norte y Consultoría Pacífico.',
+          valores_clave: [],
+        },
+        informacion_cubierta: {
+          dato_sintetizado: 'Secretos industriales y listas de precios.',
+          cita_literal: 'Cubre secretos industriales y listas de precios.',
+          valores_clave: [],
+        },
+        vigencia_reserva: {
+          dato_sintetizado: 'Vigente hasta el 04/07/2027.',
+          cita_literal: 'Vigente hasta el 04/07/2027.',
+          valores_clave: ['04/07/2027'],
+        },
+        excepciones_gastos: {
+          dato_sintetizado: 'Título gratuito ($0.00 MXN).',
+          cita_literal: 'Título gratuito, $0.00 MXN de cargos.',
+          valores_clave: ['$0.00 MXN'],
+        },
+        penalidades_incumplimiento: {
+          dato_sintetizado: '$500,000.00 MXN por evento de divulgación.',
+          cita_literal: 'Divulgación Inmediata $500,000.00 MXN por evento',
+          valores_clave: ['$500,000.00 MXN'],
+        },
+        devolucion_propiedad: {
+          dato_sintetizado: 'Devolución inmediata al término.',
+          cita_literal: 'Devolución inmediata de archivos al término.',
+          valores_clave: [],
+        },
+      },
+    };
+
+    const audited = auditContract(contract, extraction, { mxConvention: false });
+    expect(audited.playbookId).toBe('nda');
+    expect(audited.rubros.penalidades_incumplimiento.status).toBe('verde');
+    expect(audited.rubros.vigencia_reserva.status).toBe('ambar');
+  });
+
+  it('injectControlledHallucination targets custom playbook keys dynamically (servicios_ti)', () => {
+    const contract = makeContract([
+      { text: 'Cliente A y Proveedor TI B.' },
+      { text: 'Migración a la nube.' },
+      { text: 'Vigencia de 6 meses.' },
+      { text: 'Honorarios de $200,000.00 MXN.' },
+      { text: 'Pena convencional del 15% por retraso en hitos críticos.' },
+      { text: 'Código fuente propiedad del Cliente A.' },
+    ]);
+
+    const extraction: ExtractApiResponse = {
+      fileName: 'Servicios_TI.docx',
+      playbookId: 'servicios_ti',
+      model: 'gemini-3.5-flash-lite',
+      extractedAt: '2026-12-12T00:00:00.000Z',
+      rubros: {
+        partes: {
+          dato_sintetizado: 'Cliente A y Proveedor TI B.',
+          cita_literal: 'Cliente A y Proveedor TI B.',
+          valores_clave: [],
+        },
+        alcance_sla: {
+          dato_sintetizado: 'Migración a la nube.',
+          cita_literal: 'Migración a la nube.',
+          valores_clave: [],
+        },
+        vigencia_hitos: {
+          dato_sintetizado: '6 meses.',
+          cita_literal: 'Vigencia de 6 meses.',
+          valores_clave: ['6 meses'],
+        },
+        honorarios_anticipos: {
+          dato_sintetizado: '$200,000.00 MXN.',
+          cita_literal: 'Honorarios de $200,000.00 MXN.',
+          valores_clave: ['$200,000.00 MXN'],
+        },
+        penalidades_tope: {
+          dato_sintetizado: 'Pena del 15% por retraso.',
+          cita_literal: 'Pena convencional del 15% por retraso en hitos críticos.',
+          valores_clave: ['15%'],
+        },
+        propiedad_codigo: {
+          dato_sintetizado: 'Código fuente propiedad del Cliente A.',
+          cita_literal: 'Código fuente propiedad del Cliente A.',
+          valores_clave: [],
+        },
+      },
+    };
+
+    const sim = injectControlledHallucination(extraction);
+    expect(sim.targetRubro).toBe('penalidades_tope');
+
+    const audited = auditContract(contract, sim.mutated, {
+      mxConvention: false,
+      simulatedRubros: { [sim.targetRubro]: true },
+    });
+    expect(audited.rubros.penalidades_tope.status).toBe('rojo');
+    expect(audited.counts).toEqual({ verde: 5, ambar: 0, rojo: 1 });
+  });
+});

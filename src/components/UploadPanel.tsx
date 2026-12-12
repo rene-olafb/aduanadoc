@@ -1,6 +1,7 @@
 import { useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import {
   AlertCircle,
+  BookMarked,
   CheckCircle2,
   Clock,
   Columns2,
@@ -12,6 +13,7 @@ import {
   UploadCloud,
   X,
 } from 'lucide-react';
+import { getPlaybookById, PLAYBOOKS, type PlaybookId } from '../lib/playbooks';
 import type { ParsedContract } from '../types/document';
 import type { ContractExtractionState } from '../types/extraction';
 
@@ -21,11 +23,14 @@ interface UploadPanelProps {
   contracts: ParsedContract[];
   selectedId: string | null;
   extractions: Record<string, ContractExtractionState>;
+  selectedPlaybookId: PlaybookId;
+  playbookOutOfSync: boolean;
   hasAuditResults: boolean;
   activeView: WorkspaceView;
   isLoading: boolean;
   isExtracting: boolean;
   extractionProgressText: string | null;
+  onSelectPlaybook: (id: PlaybookId) => void;
   onChangeView: (view: WorkspaceView) => void;
   onSelectContract: (id: string) => void;
   onUploadFiles: (files: FileList | File[]) => void;
@@ -43,11 +48,14 @@ export function UploadPanel({
   contracts,
   selectedId,
   extractions,
+  selectedPlaybookId,
+  playbookOutOfSync,
   hasAuditResults,
   activeView,
   isLoading,
   isExtracting,
   extractionProgressText,
+  onSelectPlaybook,
   onChangeView,
   onSelectContract,
   onUploadFiles,
@@ -58,6 +66,7 @@ export function UploadPanel({
 }: UploadPanelProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const activePlaybook = getPlaybookById(selectedPlaybookId);
 
   const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
@@ -107,6 +116,37 @@ export function UploadPanel({
               </p>
             </div>
 
+            {/* Playbook selector on landing */}
+            <div className="mt-7 rounded-lg border border-neutral-200 bg-neutral-50/60 p-3.5">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-neutral-700">
+                  <BookMarked className="h-3.5 w-3.5 text-neutral-500" aria-hidden="true" />
+                  <span>Tipo de contrato (perfil de revisión):</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {PLAYBOOKS.map((pb) => {
+                    const active = pb.id === selectedPlaybookId;
+                    return (
+                      <button
+                        key={pb.id}
+                        type="button"
+                        onClick={() => onSelectPlaybook(pb.id)}
+                        disabled={isLoading || isExtracting}
+                        className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                          active
+                            ? 'bg-neutral-950 text-white'
+                            : 'border border-neutral-200 bg-white text-neutral-600 hover:border-neutral-300 hover:text-neutral-900'
+                        }`}
+                      >
+                        {pb.shortName}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <p className="mt-2 text-[11px] text-neutral-500">{activePlaybook.description}</p>
+            </div>
+
             {/* Clean 1px Dropzone */}
             <div
               onDragOver={handleDragOver}
@@ -121,7 +161,7 @@ export function UploadPanel({
                   inputRef.current?.click();
                 }
               }}
-              className={`mt-8 flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed px-6 py-9 text-center transition-colors ${
+              className={`mt-4 flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed px-6 py-9 text-center transition-colors ${
                 isDragging
                   ? 'border-neutral-950 bg-neutral-50'
                   : 'border-neutral-300 bg-neutral-50/40 hover:border-neutral-400 hover:bg-neutral-50'
@@ -326,6 +366,47 @@ export function UploadPanel({
             </button>
           </div>
         )}
+      </div>
+
+      {/* Playbook profile bar when batch is loaded */}
+      <div className="flex flex-col gap-2 rounded-xl border border-neutral-200 bg-white px-3.5 py-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-neutral-600">
+            <BookMarked className="h-3.5 w-3.5 text-neutral-400" aria-hidden="true" />
+            <span>Perfil:</span>
+          </span>
+          <div className="flex flex-wrap items-center gap-1">
+            {PLAYBOOKS.map((pb) => {
+              const active = pb.id === selectedPlaybookId;
+              return (
+                <button
+                  key={pb.id}
+                  type="button"
+                  onClick={() => onSelectPlaybook(pb.id)}
+                  disabled={isExtracting}
+                  title={pb.description}
+                  className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                    active
+                      ? 'bg-neutral-950 text-white'
+                      : 'border border-neutral-200 bg-neutral-50 text-neutral-600 hover:border-neutral-300 hover:text-neutral-900'
+                  }`}
+                >
+                  {pb.shortName}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <p className="text-[11px] text-neutral-500">
+          {playbookOutOfSync ? (
+            <span className="font-medium text-amber-700">
+              Perfil cambiado a {activePlaybook.name} — haz clic en Auditar lote para actualizar.
+            </span>
+          ) : (
+            <span>{activePlaybook.description}</span>
+          )}
+        </p>
       </div>
 
       {/* Inline sequential progress bar — visible only while extracting */}
